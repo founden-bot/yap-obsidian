@@ -10,7 +10,7 @@ import {
   normalizePath,
   requestUrl,
 } from "obsidian";
-import { hasActivePro, refreshAccount, type HttpPostFn } from "./account";
+import { getPlansUrl, hasActivePro, refreshAccount, type HttpPostFn } from "./account";
 import { decodeAudioToMono16k, startMicRecording, type MicRecordingSession } from "./audio";
 import { YapSettingTab } from "./settings";
 import { LocalSpeechEngine, type SpeechProgress } from "./speech-engine";
@@ -30,6 +30,7 @@ import {
   FREE_LIMITS,
   ORT_WASM,
   PRO_LIMITS,
+  YAP_LINKS,
   type YapPluginSettings,
 } from "./types";
 
@@ -195,7 +196,22 @@ export default class YapDictationPlugin extends Plugin {
         }
         this.settings.customWords = next;
         await this.saveSettings();
-        new Notice(`Saved "${selected}" to Yap custom words.`);
+        if (!hasActivePro(this.settings.account) && next.length > FREE_LIMITS.words) {
+          new Notice(
+            `Saved "${selected}" (free tier activates first ${FREE_LIMITS.words} words; unlock up to ${PRO_LIMITS.words} in Settings > Yap > Pro account).`
+          );
+        } else {
+          new Notice(`Saved "${selected}" to Yap custom words.`);
+        }
+      },
+    });
+
+    this.addCommand({
+      id: "open-pro-plans",
+      name: "Open Yap Pro plans",
+      callback: async () => {
+        const url = await getPlansUrl(this.settings.account, YAP_LINKS.proPage, this.httpPost, "obsidian");
+        window.open(url, "_blank", "noopener,noreferrer");
       },
     });
 
@@ -311,6 +327,10 @@ export default class YapDictationPlugin extends Plugin {
       this.state = "idle";
       this.updateUi();
     }
+  }
+
+  countVaultVocabulary(): number {
+    return this.collectVaultVocabulary(true).words.length;
   }
 
   private collectVaultVocabulary(pro: boolean): { words: ReturnType<typeof extractVaultWords>; titles: string[] } {
@@ -478,7 +498,11 @@ export default class YapDictationPlugin extends Plugin {
       const activeView = this.app.workspace.getActiveViewOfType(MarkdownView);
       if (this.settings.transcriptDestination === "cursor" && activeView?.editor) {
         this.insertIntoEditor(activeView.editor, `\n${markdown}`);
-        new Notice(`Inserted transcript for ${file.name}.`);
+        new Notice(
+          truncated
+            ? `Inserted first ${maxMinutes} minutes of ${file.name} (free limit). Upgrade to Yap Pro in Settings for up to ${PRO_LIMITS.audioMinutes} minutes.`
+            : `Inserted transcript for ${file.name}.`
+        );
       } else {
         const folder = file.parent?.path && file.parent.path !== "/" ? `${file.parent.path}/` : "";
         let targetPath = normalizePath(`${folder}${file.basename} transcript.md`);
@@ -488,7 +512,11 @@ export default class YapDictationPlugin extends Plugin {
         }
         const created = await this.app.vault.create(targetPath, markdown);
         await this.app.workspace.getLeaf(false).openFile(created);
-        new Notice(`Created ${created.basename}.`);
+        new Notice(
+          truncated
+            ? `Created ${created.basename} (stopped at ${maxMinutes}-minute free limit). Upgrade to Yap Pro in Settings for full-length files.`
+            : `Created ${created.basename}.`
+        );
       }
     } catch (err) {
       new Notice(err instanceof Error ? err.message : "Could not transcribe audio file.");

@@ -1,5 +1,5 @@
 import { App, Notice, PluginSettingTab, Setting } from "obsidian";
-import { getPlansUrl, hasActivePro, sendSignInCode, verifySignInCode } from "./account";
+import { getPlansUrl, hasActivePro, isFreeTrial, sendSignInCode, verifySignInCode } from "./account";
 import { addWord, normalizeTexts, normalizeWords } from "./text-processing";
 import {
   COMMON_LANGUAGES,
@@ -21,9 +21,22 @@ export class YapSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     const pro = hasActivePro(this.plugin.settings.account);
+    const freeTrial = isFreeTrial(this.plugin.settings.account);
     const wordLimit = pro ? PRO_LIMITS.words : FREE_LIMITS.words;
     const textLimit = pro ? PRO_LIMITS.savedTexts : FREE_LIMITS.savedTexts;
     const vaultLimit = pro ? PRO_LIMITS.vaultWords : FREE_LIMITS.vaultWords;
+    const totalVaultTitles = this.plugin.countVaultVocabulary();
+    const openUpgrade = () => {
+      void (async () => {
+        const url = await getPlansUrl(
+          this.plugin.settings.account,
+          YAP_LINKS.proPage,
+          this.plugin.httpPost,
+          "obsidian"
+        );
+        window.open(url, "_blank", "noopener,noreferrer");
+      })();
+    };
 
     new Setting(containerEl)
       .setName("Language")
@@ -104,12 +117,14 @@ export class YapSettingTab extends PluginSettingTab {
     // Vault vocabulary section
     new Setting(containerEl).setName("Vault vocabulary").setHeading();
 
-    new Setting(containerEl)
+    const vaultSetting = new Setting(containerEl)
       .setName("Spell vault note titles accurately")
       .setDesc(
         pro
-          ? `Uses up to ${PRO_LIMITS.vaultWords} note titles and aliases from this vault so names and project terms are spelled your way.`
-          : `Uses up to ${FREE_LIMITS.vaultWords} note titles free (up to ${PRO_LIMITS.vaultWords} with Yap Pro).`
+          ? `Using ${Math.min(totalVaultTitles, PRO_LIMITS.vaultWords)} of ${PRO_LIMITS.vaultWords} note titles and aliases from this vault so names and project terms are spelled your way.`
+          : totalVaultTitles > FREE_LIMITS.vaultWords
+            ? `Using ${FREE_LIMITS.vaultWords} of ${totalVaultTitles} note titles in this vault free. Upgrade to Yap Pro to spell up to ${PRO_LIMITS.vaultWords} titles.`
+            : `Uses up to ${FREE_LIMITS.vaultWords} note titles free (up to ${PRO_LIMITS.vaultWords} with Yap Pro).`
       )
       .addToggle((toggle) => {
         toggle.setValue(this.plugin.settings.useVaultWords).onChange(async (value) => {
@@ -117,8 +132,13 @@ export class YapSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         });
       });
+    if (!pro && totalVaultTitles > FREE_LIMITS.vaultWords) {
+      vaultSetting.addButton((btn) => {
+        btn.setButtonText("Unlock all").onClick(openUpgrade);
+      });
+    }
 
-    new Setting(containerEl)
+    const wikilinkSetting = new Setting(containerEl)
       .setName("Auto-link spoken vault note titles")
       .setDesc(
         pro
@@ -134,6 +154,11 @@ export class YapSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           });
       });
+    if (!pro) {
+      wikilinkSetting.addButton((btn) => {
+        btn.setButtonText("Unlock with Pro").onClick(openUpgrade);
+      });
+    }
 
     // Audio file transcription section
     new Setting(containerEl).setName("Audio transcription").setHeading();
@@ -288,12 +313,22 @@ export class YapSettingTab extends PluginSettingTab {
     const account = this.plugin.settings.account;
 
     if (account) {
+      const trialEndText =
+        freeTrial && typeof account.lease?.until === "number"
+          ? ` until ${new Date(account.lease.until).toLocaleDateString()}`
+          : "";
       box.createEl("p", {
-        text: pro
-          ? `Signed in as ${account.email}. Yap Pro is active: unlimited custom words, full-vault note-title spelling, [[wikilink]] auto-linking, and unlimited local audio transcription.`
-          : `Signed in as ${account.email}. Your account does not currently have an active Yap Pro plan. Live dictation remains free.`,
+        text: freeTrial
+          ? `Signed in as ${account.email}. Free trial active${trialEndText}: full-vault note-title spelling, [[wikilinks]], and ${PRO_LIMITS.audioMinutes}-minute audio transcription are unlocked. Upgrade anytime to keep Pro.`
+          : pro
+            ? `Signed in as ${account.email}. Yap Pro is active: up to ${PRO_LIMITS.words} custom words, full-vault note-title spelling, [[wikilink]] auto-linking, and ${PRO_LIMITS.audioMinutes}-minute local audio transcription.`
+            : `Signed in as ${account.email}. Your account does not currently have an active Yap Pro plan. Live dictation remains free.`,
       });
       const actions = box.createDiv({ cls: "yap-pro-actions" });
+      if (!pro || freeTrial) {
+        const upgradeBtn = actions.createEl("button", { text: "Upgrade to Yap Pro", cls: "mod-cta" });
+        upgradeBtn.addEventListener("click", openUpgrade);
+      }
       const refreshBtn = actions.createEl("button", { text: "Refresh plan status" });
       refreshBtn.addEventListener("click", () => {
         void (async () => {
@@ -302,15 +337,6 @@ export class YapSettingTab extends PluginSettingTab {
           this.display();
         })();
       });
-      if (!pro) {
-        const upgradeBtn = actions.createEl("button", { text: "Upgrade to Yap Pro", cls: "mod-cta" });
-        upgradeBtn.addEventListener("click", () => {
-          void (async () => {
-            const url = await getPlansUrl(account, YAP_LINKS.pricingPage, this.plugin.httpPost);
-            window.open(url, "_blank", "noopener,noreferrer");
-          })();
-        });
-      }
       const signOutBtn = actions.createEl("button", { text: "Sign out" });
       signOutBtn.addEventListener("click", () => {
         void (async () => {
@@ -385,9 +411,9 @@ export class YapSettingTab extends PluginSettingTab {
       }
 
       const links = box.createDiv({ cls: "yap-pro-actions" });
-      const learnBtn = links.createEl("button", { text: "View Yap Pro plans" });
+      const learnBtn = links.createEl("button", { text: "View Yap Pro plans", cls: "mod-cta" });
       learnBtn.addEventListener("click", () => {
-        window.open(YAP_LINKS.obsidianPage, "_blank", "noopener,noreferrer");
+        window.open(YAP_LINKS.proPage, "_blank", "noopener,noreferrer");
       });
       const desktopBtn = links.createEl("button", { text: "Get Yap desktop app" });
       desktopBtn.addEventListener("click", () => {

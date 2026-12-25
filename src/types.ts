@@ -122,6 +122,8 @@ export const ORT_WASM = {
 
 export const YAP_LINKS = {
   obsidianPage: "https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin",
+  proPage: "https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro",
+  logseqProPage: "https://yapapp.cc/logseq?utm_source=logseq&utm_medium=plugin&utm_campaign=logseq-plugin&from=plugin#pro",
   pricingPage: "https://yapapp.cc/pricing?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin",
   downloadPage: "https://yapapp.cc/download?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin",
   supportPage: "https://yapapp.cc/support",

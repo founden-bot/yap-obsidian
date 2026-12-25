@@ -172,6 +172,12 @@ execFileSync("zip", ["-q", "-X", zipName, "main.js", "manifest.json", "styles.cs
   cwd: here,
 });
 
+// Mirror downloadable zip into apps/app/public/plugins/ when inside workspace.
+const publicPluginsDir = path.join(root, "apps/app/public/plugins");
+if (fs.existsSync(publicPluginsDir)) {
+  fs.copyFileSync(zipPath, path.join(publicPluginsDir, zipName));
+}
+
 const mainSize = fs.statSync(path.join(here, "main.js")).size;
 const zipSize = fs.statSync(zipPath).size;
 console.log(`Built main.js (${mainSize.toLocaleString()} bytes) and ${zipName} (${zipSize.toLocaleString()} bytes)`);

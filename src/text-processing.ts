@@ -496,7 +496,7 @@ export function formatTranscriptMarkdown(
   }
   if (options.truncatedAtMinutes) {
     lines.push(
-      `> Stopped at ${options.truncatedAtMinutes} minutes (free limit). Sign in with Yap Pro in plugin settings to transcribe full-length recordings locally.`
+      `> Stopped at ${options.truncatedAtMinutes} minutes (free limit). [Upgrade to Yap Pro](https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro) and sign in under plugin settings to transcribe full-length recordings locally.`
     );
     lines.push("");
   }

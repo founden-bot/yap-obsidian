@@ -25,6 +25,7 @@ No default hotkeys are set so your existing shortcuts are never overridden. Assi
 - `Yap: Dictate into today's daily note`
 - `Yap: Add selected text to custom words`
 - `Yap: Download or verify offline speech model`
+- `Yap: Open Yap Pro plans`
 
 ## Free features and optional Yap Pro account
 
@@ -33,7 +34,7 @@ Dictation is free with no account required:
 - **Free (no account):** Unlimited live voice dictation into your notes, vault audio transcription up to 10 minutes per file, up to 5 custom words, up to 10 automatic vault note titles, and up to 3 saved voice templates.
 - **Yap Pro (optional paid plan):** Unlocks unlimited custom words (up to 1,000), full-vault note-title spelling (up to 1,000 titles), optional `[[wikilink]]` auto-linking of spoken note titles, unlimited saved voice templates (up to 500), unlimited-length local audio transcription, and [Yap desktop and mobile apps](https://yapapp.cc/obsidian) for dictating into every app outside Obsidian.
 
-Plans and pricing are listed at [yapapp.cc/obsidian](https://yapapp.cc/obsidian). You can sign in optionally from plugin settings using a 6-digit email verification code.
+Plans and pricing are listed at [yapapp.cc/obsidian#pro](https://yapapp.cc/obsidian#pro). You can sign in optionally from plugin settings using a 6-digit email verification code.
 
 ## Network and privacy disclosure
 
@@ -54,7 +55,7 @@ By default, loading this plugin makes **zero network requests**. Network access 
 2. Search for **Yap** and click **Install**, then **Enable**.
 
 ### Manual installation
-1. Download `yap-obsidian-1.0.0.zip` (or `main.js`, `manifest.json`, and `styles.css`) from the latest [GitHub Release](https://github.com/founden-bot/yap-obsidian/releases) or [yapapp.cc/obsidian](https://yapapp.cc/obsidian).
+1. Download `yap-obsidian-1.0.2.zip` (or `main.js`, `manifest.json`, and `styles.css`) from the latest [GitHub Release](https://github.com/founden-bot/yap-obsidian/releases) or [yapapp.cc/obsidian](https://yapapp.cc/obsidian).
 2. Extract the files into `<your-vault>/.obsidian/plugins/yap-voice-dictation/`.
 3. Reload Obsidian and enable **Yap** under **Settings > Community plugins**.
 

@@ -20,7 +20,7 @@ const {
   formatTranscriptMarkdown,
 } = textMod;
 
-const { readLease, hasActivePro, sendSignInCode, verifySignInCode, refreshAccount, getPlansUrl } = accountMod;
+const { readLease, hasActivePro, isFreeTrial, sendSignInCode, verifySignInCode, refreshAccount, getPlansUrl } = accountMod;
 
 // 1. Polish tests
 assert.equal(polish("um hello world"), "Hello world.");
@@ -99,6 +99,7 @@ assert.ok(md.includes("Source: ![[interview.m4a]]"));
 assert.ok(md.includes("**[00:00]** First answer."));
 assert.ok(md.includes("**[00:28]** Second answer."));
 assert.ok(md.includes("Stopped at 10 minutes"));
+assert.ok(md.includes("https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro"));
 
 // 5. Account lease & offline 7-day grace tests
 const makeLease = (payload) =>
@@ -140,6 +141,25 @@ const staleLease = readLease(
 );
 assert.equal(hasActivePro({ token: "a".repeat(64), email: "u@example.com", lease: staleLease, checkAgainAt: now }, now), false);
 
+const freeTrialLease = readLease(
+  makeLease({
+    kind: "lease",
+    allowed: true,
+    state: "free",
+    issuedAt: now,
+    expiresAt: now + 86400_000,
+    until: now + 7 * 86400_000,
+  })
+);
+assert.equal(
+  isFreeTrial({ token: "a".repeat(64), email: "u@example.com", lease: freeTrialLease, checkAgainAt: now }, now),
+  true
+);
+assert.equal(
+  isFreeTrial({ token: "a".repeat(64), email: "u@example.com", lease: activeLease, checkAgainAt: now }, now),
+  false
+);
+
 // Mocked HTTP sign-in flow
 const calls = [];
 const mockPost = async (url, body, token) => {
@@ -178,8 +198,9 @@ assert.equal(verified.account.token.length, 64);
 assert.equal(hasActivePro(verified.account, now), true);
 const refreshed = await refreshAccount(verified.account, mockPost);
 assert.ok(refreshed && hasActivePro(refreshed, now));
-const link = await getPlansUrl(verified.account, "https://yapapp.cc/pricing", mockPost);
+const link = await getPlansUrl(verified.account, "https://yapapp.cc/pricing", mockPost, "obsidian");
 assert.equal(link, "https://yapapp.cc/app?token=abc");
+assert.deepEqual(calls.at(-1).body, { action: "plugin_pro", plugin: "obsidian" });
 assert.equal(calls.length, 4);
 
 // 6. Manifest, versions, README, and build artifacts checks
