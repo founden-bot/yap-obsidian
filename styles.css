@@ -1,0 +1,106 @@
+.yap-ribbon-recording {
+  color: var(--text-error);
+}
+
+.yap-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.yap-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  display: inline-block;
+}
+
+.yap-status-bar.is-recording .yap-status-dot {
+  background: var(--text-error);
+}
+
+.yap-status-bar.is-busy .yap-status-dot {
+  background: var(--interactive-accent);
+}
+
+.yap-settings-note {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.yap-word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+
+.yap-word-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-small);
+}
+
+.yap-word-row.is-paused {
+  opacity: 0.6;
+}
+
+.yap-word-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.yap-word-label {
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.yap-word-sub {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.yap-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.yap-add-row input,
+.yap-add-row textarea {
+  flex: 1 1 160px;
+}
+
+.yap-pro-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  margin-bottom: 14px;
+}
+
+.yap-pro-box p {
+  margin: 0 0 8px;
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+}
+
+.yap-pro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

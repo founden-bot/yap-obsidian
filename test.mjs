@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const textMod = await import(path.join(here, ".test-text.mjs"));
+const accountMod = await import(path.join(here, ".test-account.mjs"));
+
+const {
+  polish,
+  applyWords,
+  addWord,
+  writeMine,
+  extractVaultWords,
+  applyWikilinks,
+  smartSpace,
+  formatTimestamp,
+  formatTranscriptMarkdown,
+} = textMod;
+
+const { readLease, hasActivePro, sendSignInCode, verifySignInCode, refreshAccount, getPlansUrl } = accountMod;
+
+// 1. Polish tests
+assert.equal(polish("um hello world"), "Hello world.");
+assert.equal(polish("uh i think so"), "I think so.");
+assert.equal(polish("[BLANK_AUDIO] test note"), "Test note.");
+assert.equal(
+  polish("first line new paragraph second line question mark", { applyCommands: true }),
+  "First line.\n\nSecond line?"
+);
+assert.equal(polish("already finished!"), "Already finished!");
+
+// 2. Custom words & saved texts tests
+const words = addWord([], "Krstić", "Kirstitsch");
+assert.ok(words && words.length === 1);
+const words2 = addWord(words, "PostgreSQL", "post gres");
+assert.equal(applyWords("We met Kirstitsch to review post gres.", words2), "We met Krstić to review PostgreSQL.");
+assert.equal(
+  writeMine("insert meeting template please", {
+    words: words2,
+    texts: [{ name: "meeting template", text: "## Notes\n- Attendees:\n- Actions:" }],
+  }),
+  "insert ## Notes\n- Attendees:\n- Actions: please"
+);
+assert.equal(
+  writeMine("Meeting template.", {
+    words: words2,
+    texts: [{ name: "meeting template", text: "## Notes\n- Actions:" }],
+  }),
+  "## Notes\n- Actions:"
+);
+
+// 3. Vault vocabulary & [[wikilinks]] tests
+const vaultWords = extractVaultWords(
+  ["2026-12-25", "Index", "Notes", "Dr. Elena Vasquez", "Project Chimera", "in2comp", "ok"],
+  ["Elena Vasquez", "Home"]
+);
+assert.deepEqual(
+  vaultWords.map((w) => w.word),
+  ["Dr. Elena Vasquez", "Project Chimera", "in2comp", "Elena Vasquez"]
+);
+assert.equal(
+  applyWords("Spoke with elena vasquez about in 2 comp today.", vaultWords),
+  "Spoke with Elena Vasquez about in2comp today."
+);
+assert.equal(
+  applyWords("Spoke with Elena Vasquez about Project Chimera.", vaultWords),
+  "Spoke with Elena Vasquez about Project Chimera."
+);
+assert.equal(
+  applyWikilinks(
+    "Met Elena Vasquez on Project Chimera (see [[Project Chimera]] and `Project Chimera`).",
+    ["Elena Vasquez", "Project Chimera"]
+  ),
+  "Met [[Elena Vasquez]] on [[Project Chimera]] (see [[Project Chimera]] and `Project Chimera`)."
+);
+
+// 4. Smart spacing & transcript markdown formatting
+assert.equal(smartSpace(".", "Next sentence."), " Next sentence.");
+assert.equal(smartSpace(" ", "Next sentence."), "Next sentence.");
+assert.equal(smartSpace("(", "inside"), "inside");
+assert.equal(smartSpace("", "Start."), "Start.");
+assert.equal(formatTimestamp(0), "00:00");
+assert.equal(formatTimestamp(125), "02:05");
+assert.equal(formatTimestamp(3661), "1:01:01");
+
+const md = formatTranscriptMarkdown(
+  "interview.m4a",
+  [
+    { startSec: 0, text: "First answer." },
+    { startSec: 28, text: "Second answer." },
+  ],
+  { includeTimestamps: true, truncatedAtMinutes: 10 }
+);
+assert.ok(md.includes("# Transcript: interview.m4a"));
+assert.ok(md.includes("Source: ![[interview.m4a]]"));
+assert.ok(md.includes("**[00:00]** First answer."));
+assert.ok(md.includes("**[00:28]** Second answer."));
+assert.ok(md.includes("Stopped at 10 minutes"));
+
+// 5. Account lease & offline 7-day grace tests
+const makeLease = (payload) =>
+  `${Buffer.from(JSON.stringify(payload)).toString("base64url")}.sig`;
+const now = Date.UTC(2026, 11, 25, 16, 0, 0);
+const activeLease = readLease(
+  makeLease({
+    kind: "lease",
+    allowed: true,
+    issuedAt: now - 3600_000,
+    expiresAt: now + 3600_000,
+    until: now + 30 * 86400_000,
+  })
+);
+assert.ok(activeLease);
+assert.equal(hasActivePro({ token: "a".repeat(64), email: "u@example.com", lease: activeLease, checkAgainAt: now }, now), true);
+
+// Offline grace within 7 days of issuedAt and before until
+const offlineGraceLease = readLease(
+  makeLease({
+    kind: "lease",
+    allowed: true,
+    issuedAt: now - 2 * 86400_000,
+    expiresAt: now - 3600_000,
+    until: now + 10 * 86400_000,
+  })
+);
+assert.equal(hasActivePro({ token: "a".repeat(64), email: "u@example.com", lease: offlineGraceLease, checkAgainAt: now }, now), true);
+
+// Expired past 7-day offline window
+const staleLease = readLease(
+  makeLease({
+    kind: "lease",
+    allowed: true,
+    issuedAt: now - 8 * 86400_000,
+    expiresAt: now - 3600_000,
+    until: now + 10 * 86400_000,
+  })
+);
+assert.equal(hasActivePro({ token: "a".repeat(64), email: "u@example.com", lease: staleLease, checkAgainAt: now }, now), false);
+
+// Mocked HTTP sign-in flow
+const calls = [];
+const mockPost = async (url, body, token) => {
+  calls.push({ url, body, token });
+  if (url.endsWith("/api/account/code")) return { status: 200, json: { ok: true } };
+  if (url.endsWith("/api/account/verify")) {
+    return {
+      status: 200,
+      json: {
+        email: body.email,
+        lease: makeLease({ kind: "lease", allowed: true, expiresAt: now + 86400_000, issuedAt: now, until: now + 30 * 86400_000 }),
+        checkAgainAt: now + 12 * 3600_000,
+        free: "started",
+      },
+    };
+  }
+  if (url.endsWith("/api/desktop/license")) {
+    return {
+      status: 200,
+      json: {
+        lease: makeLease({ kind: "lease", allowed: true, expiresAt: now + 86400_000, issuedAt: now, until: now + 30 * 86400_000 }),
+        checkAgainAt: now + 12 * 3600_000,
+      },
+    };
+  }
+  if (url.endsWith("/api/desktop/link")) {
+    return { status: 200, json: { url: "https://yapapp.cc/app?token=abc" } };
+  }
+  return { status: 404, json: {} };
+};
+
+await sendSignInCode("writer@example.com", mockPost);
+const verified = await verifySignInCode("writer@example.com", "123456", mockPost);
+assert.equal(verified.account.email, "writer@example.com");
+assert.equal(verified.account.token.length, 64);
+assert.equal(hasActivePro(verified.account, now), true);
+const refreshed = await refreshAccount(verified.account, mockPost);
+assert.ok(refreshed && hasActivePro(refreshed, now));
+const link = await getPlansUrl(verified.account, "https://yapapp.cc/pricing", mockPost);
+assert.equal(link, "https://yapapp.cc/app?token=abc");
+assert.equal(calls.length, 4);
+
+// 6. Manifest, versions, README, and build artifacts checks
+const manifest = JSON.parse(fs.readFileSync(path.join(here, "manifest.json"), "utf8"));
+const versions = JSON.parse(fs.readFileSync(path.join(here, "versions.json"), "utf8"));
+const readme = fs.readFileSync(path.join(here, "README.md"), "utf8");
+assert.equal(manifest.id, "yap-voice-dictation");
+assert.ok(!/obsidian/i.test(manifest.id) && !/obsidian/i.test(manifest.name));
+assert.ok(!/plugin/i.test(manifest.id) && !/plugin/i.test(manifest.name));
+assert.ok(manifest.description.endsWith("."));
+assert.ok(manifest.description.length <= 250);
+assert.equal(versions[manifest.version], manifest.minAppVersion);
+assert.ok(!readme.includes("\u2014"), "README must not contain em-dashes");
+assert.ok(fs.existsSync(path.join(here, "main.js")));
+assert.ok(fs.existsSync(path.join(here, "styles.css")));
+assert.ok(fs.existsSync(path.join(here, `yap-obsidian-${manifest.version}.zip`)));
+
+// Clean temporary test bundles
+fs.rmSync(path.join(here, ".test-text.mjs"), { force: true });
+fs.rmSync(path.join(here, ".test-account.mjs"), { force: true });
+
+console.log("All Yap for Obsidian unit and compliance tests passed.");

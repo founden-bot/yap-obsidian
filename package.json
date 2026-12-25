@@ -1,0 +1,11 @@
+{
+  "name": "yap-obsidian",
+  "version": "1.0.0",
+  "description": "Local on-device voice dictation and vault audio transcription for Obsidian with custom words and note-title spelling.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  }
+}
