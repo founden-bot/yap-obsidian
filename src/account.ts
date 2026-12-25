@@ -22,17 +22,14 @@ function toHex(bytes: Uint8Array): string {
 function decodeBase64Url(input: string): string {
   const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
   const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-  if (typeof atob === "function") {
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  }
-  return Buffer.from(padded, "base64").toString("utf8");
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
 }
 
 export function readLease(lease: unknown): AccountLease | null {
   try {
-    const body = String(lease ?? "").split(".")[0];
+    const body = typeof lease === "string" ? lease.split(".")[0] : "";
     if (!body) return null;
     const value = JSON.parse(decodeBase64Url(body)) as Partial<AccountLease>;
     if (

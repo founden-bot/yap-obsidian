@@ -1,10 +1,14 @@
 // Bundled Web Worker entry point for local on-device Whisper speech recognition.
 // Compiled by build.mjs together with Yap's pinned @huggingface/transformers and speech-language.mjs
 // so zero remote JavaScript is ever downloaded at runtime.
-// @ts-expect-error Bundled vendored ESM library
-import * as transformers from "../../apps/app/public/dictation/vendor/transformers/transformers.min.js";
-// @ts-expect-error Bundled speech language detector
-import { detectSpeechLanguage, speechLanguage } from "../../apps/app/public/dictation/speech-language.mjs";
+import {
+  env,
+  LogitsProcessorList,
+  pipeline,
+  type AsrPipeline,
+  type PipelineProgressEvent,
+} from "yap-vendor/transformers";
+import { detectSpeechLanguage, speechLanguage } from "yap-vendor/speech-language";
 
 interface WorkerRequest {
   id: number;
@@ -18,13 +22,11 @@ interface WorkerRequest {
   mjsUrl?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let loadedPipeline: any = null;
+let loadedPipeline: AsrPipeline | null = null;
 let loadedKey = "";
 let queue = Promise.resolve();
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function ensureModel(req: WorkerRequest): Promise<any> {
+async function ensureModel(req: WorkerRequest): Promise<AsrPipeline> {
   const key = `${req.model}@${req.revision}`;
   if (loadedPipeline && loadedKey === key) return loadedPipeline;
   if (loadedPipeline) {
@@ -37,7 +39,6 @@ async function ensureModel(req: WorkerRequest): Promise<any> {
     loadedKey = "";
   }
 
-  const { pipeline, env } = transformers;
   env.allowLocalModels = false;
   env.useWasmCache = false;
   if (req.mjsUrl && req.wasmUrl) {
@@ -56,7 +57,7 @@ async function ensureModel(req: WorkerRequest): Promise<any> {
     revision: req.revision,
     device: "wasm",
     dtype: "q8",
-    progress_callback: (ev: { status?: string; file?: string; loaded?: number; progress?: number }) => {
+    progress_callback: (ev: PipelineProgressEvent) => {
       if (ev.status !== "progress" || !ev.file?.endsWith(".onnx")) return;
       if (typeof ev.loaded === "number" && Number.isFinite(ev.loaded)) files.set(ev.file, ev.loaded);
       const now = Date.now();
@@ -87,7 +88,7 @@ self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
       .catch(() => {})
       .then(async () => {
         try {
-          await loadedPipeline?.dispose?.();
+          if (loadedPipeline) await loadedPipeline.dispose();
         } finally {
           loadedPipeline = null;
           loadedKey = "";
@@ -110,7 +111,7 @@ self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
         const effectiveLang = speechLanguage(data.language || "auto");
         const detected =
           data.multilingual && effectiveLang === "auto"
-            ? await detectSpeechLanguage(model, data.audio, undefined, transformers.LogitsProcessorList)
+            ? await detectSpeechLanguage(model, data.audio, undefined, LogitsProcessorList)
             : effectiveLang;
         const options = {
           chunk_length_s: 30,

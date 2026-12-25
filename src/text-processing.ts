@@ -116,13 +116,26 @@ export function plainKey(text: string): string {
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+function stripControlChars(value: string, preserveNewlinesAndTabs: boolean): string {
+  let out = "";
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x7f || code < 0x20) {
+      if (preserveNewlinesAndTabs && (code === 0x09 || code === 0x0a)) {
+        out += value[i];
+      } else if (!preserveNewlinesAndTabs) {
+        out += " ";
+      }
+    } else {
+      out += value[i];
+    }
+  }
+  return out;
+}
+
 function cleanWord(value: unknown): string {
   if (typeof value !== "string") return "";
-  const text = value
-    .normalize("NFC")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = stripControlChars(value.normalize("NFC"), false).replace(/\s+/g, " ").trim();
   return text.length <= WORD_LENGTH ? text : "";
 }
 
@@ -297,11 +310,11 @@ export function normalizeTexts(list: unknown): SavedText[] {
     const rawText = (item as { text?: unknown }).text;
     const name =
       typeof rawName === "string"
-        ? rawName.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
+        ? stripControlChars(rawName.normalize("NFC"), false).replace(/\s+/g, " ").trim()
         : "";
     const text =
       typeof rawText === "string"
-        ? rawText.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim()
+        ? stripControlChars(rawText.replace(/\r\n?/g, "\n"), true).trim()
         : "";
     const key = plainKey(name);
     if (!key || name.length > NAME_LENGTH || !text || text.length > TEXT_LENGTH || seen.has(key)) continue;

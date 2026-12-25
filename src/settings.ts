@@ -6,8 +6,6 @@ import {
   FREE_LIMITS,
   PRO_LIMITS,
   YAP_LINKS,
-  type ModelTier,
-  type TranscriptDestination,
 } from "./types";
 import type YapDictationPlugin from "./main";
 
@@ -49,7 +47,7 @@ export class YapSettingTab extends PluginSettingTab {
           .addOption("tiny", "Tiny (faster, lower memory, ~41 MB)")
           .setValue(this.plugin.settings.modelTier)
           .onChange(async (value) => {
-            this.plugin.settings.modelTier = (value === "tiny" ? "tiny" : "base") as ModelTier;
+            this.plugin.settings.modelTier = value === "tiny" ? "tiny" : "base";
             await this.plugin.saveSettings();
           });
       });
@@ -149,9 +147,7 @@ export class YapSettingTab extends PluginSettingTab {
           .addOption("cursor", "Insert at cursor in active note")
           .setValue(this.plugin.settings.transcriptDestination)
           .onChange(async (value) => {
-            this.plugin.settings.transcriptDestination = (
-              value === "cursor" ? "cursor" : "new-note"
-            ) as TranscriptDestination;
+            this.plugin.settings.transcriptDestination = value === "cursor" ? "cursor" : "new-note";
             await this.plugin.saveSettings();
           });
       });
@@ -186,15 +182,17 @@ export class YapSettingTab extends PluginSettingTab {
       placeholder: "Often heard as (optional, e.g. Kirstitsch)",
     });
     const addWordBtn = addWordRow.createEl("button", { text: "Add word" });
-    addWordBtn.addEventListener("click", async () => {
-      const next = addWord(this.plugin.settings.customWords, wordInput.value, heardInput.value);
-      if (!next) {
-        new Notice("Enter a valid word to save.");
-        return;
-      }
-      this.plugin.settings.customWords = next;
-      await this.plugin.saveSettings();
-      this.display();
+    addWordBtn.addEventListener("click", () => {
+      void (async () => {
+        const next = addWord(this.plugin.settings.customWords, wordInput.value, heardInput.value);
+        if (!next) {
+          new Notice("Enter a valid word to save.");
+          return;
+        }
+        this.plugin.settings.customWords = next;
+        await this.plugin.saveSettings();
+        this.display();
+      })();
     });
 
     if (this.plugin.settings.customWords.length > 0) {
@@ -214,12 +212,14 @@ export class YapSettingTab extends PluginSettingTab {
           main.createSpan({ cls: "yap-word-sub", text: subText });
         }
         const removeBtn = row.createEl("button", { text: "Remove" });
-        removeBtn.addEventListener("click", async () => {
-          this.plugin.settings.customWords = normalizeWords(
-            this.plugin.settings.customWords.filter((_, i) => i !== idx)
-          );
-          await this.plugin.saveSettings();
-          this.display();
+        removeBtn.addEventListener("click", () => {
+          void (async () => {
+            this.plugin.settings.customWords = normalizeWords(
+              this.plugin.settings.customWords.filter((_, i) => i !== idx)
+            );
+            await this.plugin.saveSettings();
+            this.display();
+          })();
         });
       });
     }
@@ -243,18 +243,20 @@ export class YapSettingTab extends PluginSettingTab {
     });
     bodyInput.rows = 2;
     const addTextBtn = addTextRow.createEl("button", { text: "Add template" });
-    addTextBtn.addEventListener("click", async () => {
-      const next = normalizeTexts([
-        ...this.plugin.settings.savedTexts,
-        { name: nameInput.value, text: bodyInput.value },
-      ]);
-      if (next.length === this.plugin.settings.savedTexts.length) {
-        new Notice("Enter a unique trigger phrase and template text.");
-        return;
-      }
-      this.plugin.settings.savedTexts = next;
-      await this.plugin.saveSettings();
-      this.display();
+    addTextBtn.addEventListener("click", () => {
+      void (async () => {
+        const next = normalizeTexts([
+          ...this.plugin.settings.savedTexts,
+          { name: nameInput.value, text: bodyInput.value },
+        ]);
+        if (next.length === this.plugin.settings.savedTexts.length) {
+          new Notice("Enter a unique trigger phrase and template text.");
+          return;
+        }
+        this.plugin.settings.savedTexts = next;
+        await this.plugin.saveSettings();
+        this.display();
+      })();
     });
 
     if (this.plugin.settings.savedTexts.length > 0) {
@@ -270,16 +272,18 @@ export class YapSettingTab extends PluginSettingTab {
           text: paused ? `${preview} (Inactive on free tier)` : preview,
         });
         const removeBtn = row.createEl("button", { text: "Remove" });
-        removeBtn.addEventListener("click", async () => {
-          this.plugin.settings.savedTexts = this.plugin.settings.savedTexts.filter((_, i) => i !== idx);
-          await this.plugin.saveSettings();
-          this.display();
+        removeBtn.addEventListener("click", () => {
+          void (async () => {
+            this.plugin.settings.savedTexts = this.plugin.settings.savedTexts.filter((_, i) => i !== idx);
+            await this.plugin.saveSettings();
+            this.display();
+          })();
         });
       });
     }
 
-    // Optional Yap Pro section
-    new Setting(containerEl).setName("Yap Pro account (optional)").setHeading();
+    // Optional Pro account section
+    new Setting(containerEl).setName("Pro account (optional)").setHeading();
     const box = containerEl.createDiv({ cls: "yap-pro-box" });
     const account = this.plugin.settings.account;
 
@@ -291,23 +295,29 @@ export class YapSettingTab extends PluginSettingTab {
       });
       const actions = box.createDiv({ cls: "yap-pro-actions" });
       const refreshBtn = actions.createEl("button", { text: "Refresh plan status" });
-      refreshBtn.addEventListener("click", async () => {
-        refreshBtn.setDisabled(true);
-        await this.plugin.refreshProAccount();
-        this.display();
+      refreshBtn.addEventListener("click", () => {
+        void (async () => {
+          refreshBtn.disabled = true;
+          await this.plugin.refreshProAccount();
+          this.display();
+        })();
       });
       if (!pro) {
         const upgradeBtn = actions.createEl("button", { text: "Upgrade to Yap Pro", cls: "mod-cta" });
-        upgradeBtn.addEventListener("click", async () => {
-          const url = await getPlansUrl(account, YAP_LINKS.pricingPage, this.plugin.httpPost);
-          window.open(url, "_blank", "noopener,noreferrer");
+        upgradeBtn.addEventListener("click", () => {
+          void (async () => {
+            const url = await getPlansUrl(account, YAP_LINKS.pricingPage, this.plugin.httpPost);
+            window.open(url, "_blank", "noopener,noreferrer");
+          })();
         });
       }
       const signOutBtn = actions.createEl("button", { text: "Sign out" });
-      signOutBtn.addEventListener("click", async () => {
-        this.plugin.settings.account = null;
-        await this.plugin.saveSettings();
-        this.display();
+      signOutBtn.addEventListener("click", () => {
+        void (async () => {
+          this.plugin.settings.account = null;
+          await this.plugin.saveSettings();
+          this.display();
+        })();
       });
     } else {
       box.createEl("p", {
@@ -320,22 +330,24 @@ export class YapSettingTab extends PluginSettingTab {
         value: this.pendingEmail,
       });
       const sendBtn = emailRow.createEl("button", { text: "Send 6-digit code" });
-      sendBtn.addEventListener("click", async () => {
-        const addr = emailInput.value.trim();
-        if (!addr || !addr.includes("@")) {
-          new Notice("Enter a valid email address.");
-          return;
-        }
-        sendBtn.setDisabled(true);
-        try {
-          await sendSignInCode(addr, this.plugin.httpPost);
-          this.pendingEmail = addr;
-          new Notice(`Sent a 6-digit sign-in code to ${addr}.`);
-          this.display();
-        } catch (err) {
-          new Notice(err instanceof Error ? err.message : "Could not send code.");
-          sendBtn.setDisabled(false);
-        }
+      sendBtn.addEventListener("click", () => {
+        void (async () => {
+          const addr = emailInput.value.trim();
+          if (!addr || !addr.includes("@")) {
+            new Notice("Enter a valid email address.");
+            return;
+          }
+          sendBtn.disabled = true;
+          try {
+            await sendSignInCode(addr, this.plugin.httpPost);
+            this.pendingEmail = addr;
+            new Notice(`Sent a 6-digit sign-in code to ${addr}.`);
+            this.display();
+          } catch (err) {
+            new Notice(err instanceof Error ? err.message : "Could not send code.");
+            sendBtn.disabled = false;
+          }
+        })();
       });
 
       if (this.pendingEmail) {
@@ -345,28 +357,30 @@ export class YapSettingTab extends PluginSettingTab {
           placeholder: "Enter 6-digit code",
         });
         const verifyBtn = codeRow.createEl("button", { text: "Verify code", cls: "mod-cta" });
-        verifyBtn.addEventListener("click", async () => {
-          const code = codeInput.value.replace(/\D/g, "");
-          if (code.length !== 6) {
-            new Notice("Enter the 6-digit code from your email.");
-            return;
-          }
-          verifyBtn.setDisabled(true);
-          try {
-            const { account: signedIn } = await verifySignInCode(
-              this.pendingEmail,
-              code,
-              this.plugin.httpPost
-            );
-            this.plugin.settings.account = signedIn;
-            this.pendingEmail = "";
-            await this.plugin.saveSettings();
-            new Notice(`Signed in as ${signedIn.email}.`);
-            this.display();
-          } catch (err) {
-            new Notice(err instanceof Error ? err.message : "Could not verify code.");
-            verifyBtn.setDisabled(false);
-          }
+        verifyBtn.addEventListener("click", () => {
+          void (async () => {
+            const code = codeInput.value.replace(/\D/g, "");
+            if (code.length !== 6) {
+              new Notice("Enter the 6-digit code from your email.");
+              return;
+            }
+            verifyBtn.disabled = true;
+            try {
+              const { account: signedIn } = await verifySignInCode(
+                this.pendingEmail,
+                code,
+                this.plugin.httpPost
+              );
+              this.plugin.settings.account = signedIn;
+              this.pendingEmail = "";
+              await this.plugin.saveSettings();
+              new Notice(`Signed in as ${signedIn.email}.`);
+              this.display();
+            } catch (err) {
+              new Notice(err instanceof Error ? err.message : "Could not verify code.");
+              verifyBtn.disabled = false;
+            }
+          })();
         });
       }
 

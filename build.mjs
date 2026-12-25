@@ -11,6 +11,8 @@ const esbuildArgs = (extra) => ["--yes", "esbuild@0.25.0", ...extra];
 
 // 1. Bundle the local Whisper Web Worker (transformers.min.js + speech-language.mjs) into a self-contained ESM string.
 const workerOut = path.join(here, ".worker.tmp.js");
+const transformersPath = path.join(root, "apps/app/public/dictation/vendor/transformers/transformers.min.js");
+const speechLangPath = path.join(root, "apps/app/public/dictation/speech-language.mjs");
 execFileSync(
   "npx",
   esbuildArgs([
@@ -20,6 +22,8 @@ execFileSync(
     "--format=esm",
     "--target=es2020",
     "--minify",
+    `--alias:yap-vendor/transformers=${transformersPath}`,
+    `--alias:yap-vendor/speech-language=${speechLangPath}`,
     '--define:import.meta.url="https://yapapp.cc/dictation/vendor/transformers/transformers.min.js"',
     `--outfile=${workerOut}`,
   ]),
@@ -28,7 +32,36 @@ execFileSync(
 
 const workerSource = fs.readFileSync(workerOut, "utf8");
 fs.rmSync(workerOut, { force: true });
-const ortMjsSource = fs.readFileSync(ortMjsPath, "utf8");
+
+// Dead-code eliminate Emscripten's unreachable Node.js `if (m)` branches in ort-wasm-simd-threaded.mjs
+// so zero `require("fs")`, `require("path")`, or `require("os")` calls appear anywhere in main.js.
+const rawOrtMjs = fs.readFileSync(ortMjsPath, "utf8");
+const nodeFlag = 'm=globalThis.process?.versions?.node&&"renderer"!=globalThis.process?.type';
+const topNodeFlag = 'var isNode=globalThis.process?.versions?.node&&globalThis.process?.type!="renderer";if(isNode)isPthread=(await import("worker_threads")).workerData==="em-pthread";';
+if (!rawOrtMjs.includes(nodeFlag) || !rawOrtMjs.includes(topNodeFlag)) {
+  throw new Error("Expected Emscripten Node detection patterns in ort-wasm-simd-threaded.mjs");
+}
+const ortTmpIn = path.join(here, ".ort.in.mjs");
+const ortTmpOut = path.join(here, ".ort.out.mjs");
+fs.writeFileSync(
+  ortTmpIn,
+  rawOrtMjs.replace(nodeFlag, "m=!1").replace(topNodeFlag, "")
+);
+execFileSync(
+  "npx",
+  esbuildArgs([
+    ortTmpIn,
+    "--format=esm",
+    "--target=es2020",
+    "--minify",
+    '--define:import.meta.url="https://yapapp.cc/dictation/vendor/ort/ort-wasm-simd-threaded.mjs"',
+    `--outfile=${ortTmpOut}`,
+  ]),
+  { stdio: "inherit" }
+);
+const ortMjsSource = fs.readFileSync(ortTmpOut, "utf8");
+fs.rmSync(ortTmpIn, { force: true });
+fs.rmSync(ortTmpOut, { force: true });
 
 // Emit src/generated-worker.ts so zero remote JavaScript is ever fetched at runtime.
 fs.writeFileSync(
@@ -51,6 +84,7 @@ execFileSync(
     "--format=cjs",
     "--target=es2020",
     "--minify",
+    `--alias:yap-vendor/generated-worker=${path.join(here, "src/generated-worker.ts")}`,
     "--external:obsidian",
     "--external:electron",
     "--external:@codemirror/autocomplete",
@@ -95,7 +129,7 @@ execFileSync(
   { stdio: "inherit" }
 );
 
-// 4. Policy and quality scan on our own TypeScript sources (zero banned DOM APIs, zero em-dashes, zero console.log).
+// 4. Policy and quality scan on our own TypeScript sources AND compiled main.js.
 const srcDir = path.join(here, "src");
 for (const entry of fs.readdirSync(srcDir)) {
   if (!entry.endsWith(".ts") || entry === "generated-worker.ts") continue;
@@ -107,11 +141,25 @@ for (const entry of fs.readdirSync(srcDir)) {
     ["eval(", /\beval\s*\(/],
     ["console.log(", /\bconsole\.log\s*\(/],
     ["window.app", /\bwindow\.app\b/],
+    ["eslint-disable", /eslint-disable/],
+    ["@ts-expect-error", /@ts-expect-error/],
     ["em-dash", /\u2014/],
   ]) {
     if (pat.test(content)) {
       throw new Error(`Policy check failed in src/${entry}: found ${label}`);
     }
+  }
+}
+
+const builtMain = fs.readFileSync(path.join(here, "main.js"), "utf8");
+for (const [label, pat] of [
+  ['require("fs")', /require\(["'](?:node:)?fs["']\)/],
+  ['require("path")', /require\(["'](?:node:)?path["']\)/],
+  ['require("os")', /require\(["'](?:node:)?os["']\)/],
+  ["Buffer.from", /\bBuffer\.from\b/],
+]) {
+  if (pat.test(builtMain)) {
+    throw new Error(`Bundle policy check failed in main.js: found ${label}`);
   }
 }
 

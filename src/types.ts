@@ -115,8 +115,8 @@ export const ORT_WASM = {
   filename: "ort-wasm-simd-threaded.wasm",
   sha256: "06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3",
   urls: [
-    "https://github.com/founden-bot/yap-obsidian/releases/download/1.0.0/ort-wasm-simd-threaded.wasm",
     "https://yapapp.cc/dictation/vendor/ort/ort-wasm-simd-threaded.wasm",
+    "https://github.com/founden-bot/yap-logseq/releases/download/v1.0.0/ort-wasm-simd-threaded.wasm",
   ],
 } as const;
 

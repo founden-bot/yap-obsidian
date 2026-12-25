@@ -1,6 +1,6 @@
 import { sha256Hex } from "./account";
 import { ORT_WASM, SPEECH_MODELS, type ModelTier } from "./types";
-import { ORT_MJS_SOURCE, SPEECH_WORKER_SOURCE } from "./generated-worker";
+import { ORT_MJS_SOURCE, SPEECH_WORKER_SOURCE } from "yap-vendor/generated-worker";
 
 export interface BinaryCacheAdapter {
   readCachedWasm: () => Promise<ArrayBuffer | null>;
@@ -20,6 +20,16 @@ export interface TranscribeResult {
   language: string;
 }
 
+interface WorkerResponse {
+  type?: string;
+  stage?: SpeechProgress["stage"];
+  loadedBytes?: number;
+  id?: number;
+  error?: string;
+  text?: string;
+  language?: string;
+}
+
 const IDLE_DISPOSE_MS = 180_000;
 const CHUNK_SECONDS = 28;
 const SAMPLE_RATE = 16_000;
@@ -31,7 +41,7 @@ export class LocalSpeechEngine {
   private wasmBlobUrl: string | null = null;
   private wasmReadyPromise: Promise<string> | null = null;
   private nextId = 0;
-  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private idleTimer: number | null = null;
   private pending = new Map<
     number,
     { resolve: (val: TranscribeResult) => void; reject: (err: Error) => void }
@@ -105,8 +115,8 @@ export class LocalSpeechEngine {
       );
     }
     const worker = new Worker(this.workerBlobUrl, { type: "module" });
-    worker.onmessage = ({ data }) => {
-      if (data?.type === "status") {
+    worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
+      if (data?.type === "status" && data.stage) {
         this.progressListener?.({
           stage: data.stage,
           loadedBytes: typeof data.loadedBytes === "number" ? data.loadedBytes : undefined,
@@ -114,13 +124,14 @@ export class LocalSpeechEngine {
         return;
       }
       if (data?.type === "disposed") return;
-      const item = this.pending.get(data?.id);
+      if (typeof data?.id !== "number") return;
+      const item = this.pending.get(data.id);
       if (!item) return;
       this.pending.delete(data.id);
       if (data.error) {
-        item.reject(new Error(String(data.error)));
+        item.reject(new Error(data.error));
       } else {
-        item.resolve({ text: String(data.text ?? ""), language: String(data.language ?? "en") });
+        item.resolve({ text: data.text ?? "", language: data.language ?? "en" });
       }
       this.scheduleIdleDispose();
     };
@@ -133,9 +144,9 @@ export class LocalSpeechEngine {
   }
 
   private scheduleIdleDispose() {
-    if (this.idleTimer) clearTimeout(this.idleTimer);
+    if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
     if (this.pending.size > 0) return;
-    this.idleTimer = setTimeout(() => {
+    this.idleTimer = window.setTimeout(() => {
       if (this.pending.size === 0) this.terminateWorker();
     }, IDLE_DISPOSE_MS);
   }
@@ -146,8 +157,8 @@ export class LocalSpeechEngine {
   }
 
   private terminateWorker() {
-    if (this.idleTimer) {
-      clearTimeout(this.idleTimer);
+    if (this.idleTimer !== null) {
+      window.clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
     if (this.worker) {
@@ -158,7 +169,7 @@ export class LocalSpeechEngine {
       }
       const w = this.worker;
       this.worker = null;
-      setTimeout(() => {
+      window.setTimeout(() => {
         try {
           w.terminate();
         } catch {
@@ -178,8 +189,8 @@ export class LocalSpeechEngine {
     const worker = this.ensureWorker();
     const spec = this.pickModel(language, tier);
     const id = ++this.nextId;
-    if (this.idleTimer) {
-      clearTimeout(this.idleTimer);
+    if (this.idleTimer !== null) {
+      window.clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
     await new Promise<TranscribeResult>((resolve, reject) => {
@@ -208,8 +219,8 @@ export class LocalSpeechEngine {
     const worker = this.ensureWorker();
     const spec = this.pickModel(language, tier);
     const id = ++this.nextId;
-    if (this.idleTimer) {
-      clearTimeout(this.idleTimer);
+    if (this.idleTimer !== null) {
+      window.clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
     const copy = audio.slice();

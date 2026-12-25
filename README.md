@@ -40,7 +40,7 @@ Plans and pricing are listed at [yapapp.cc/obsidian](https://yapapp.cc/obsidian)
 By default, loading this plugin makes **zero network requests**. Network access occurs only in two explicit user-initiated cases:
 
 1. **One-time local speech model download (when you first dictate, transcribe an audio file, or click "Download or verify model"):**
-   - Downloads the SHA-256-verified ONNX WebAssembly binary (`ort-wasm-simd-threaded.wasm`, ~14 MB) from this plugin's GitHub Release (`github.com/founden-bot/yap-obsidian`, fallback `yapapp.cc/dictation/vendor/ort/`) into `.obsidian/plugins/yap-voice-dictation/cache/`.
+   - Downloads the SHA-256-verified ONNX WebAssembly binary (`ort-wasm-simd-threaded.wasm`, ~14 MB) from `https://yapapp.cc/dictation/vendor/ort/ort-wasm-simd-threaded.wasm` into `.obsidian/plugins/yap-voice-dictation/cache/`.
    - Downloads the pinned quantized Whisper ONNX model weights (`onnx-community/whisper-base.en` ~77 MB, `onnx-community/whisper-base`, or `onnx-community/whisper-tiny.en` ~41 MB) from `huggingface.co` into local browser cache.
    - No remote JavaScript is ever downloaded or executed. After the download finishes, dictation and audio transcription run 100% offline.
 2. **Optional Yap Pro account sign-in (only if you sign in under Settings):**

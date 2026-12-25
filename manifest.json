@@ -1,10 +1,10 @@
 {
   "id": "yap-voice-dictation",
   "name": "Yap",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.4.0",
   "description": "Local on-device voice dictation and vault audio transcription with custom words and note-title spelling. No API key or cloud upload.",
   "author": "Yap",
-  "authorUrl": "https://yapapp.cc/obsidian",
+  "authorUrl": "https://yapapp.cc",
   "isDesktopOnly": false
 }

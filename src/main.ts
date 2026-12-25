@@ -33,6 +33,12 @@ import {
   type YapPluginSettings,
 } from "./types";
 
+interface InternalPluginsHost {
+  internalPlugins?: {
+    getPluginById?: (id: string) => { instance?: { options?: { folder?: unknown } } } | undefined;
+  };
+}
+
 type PluginState = "idle" | "recording" | "transcribing" | "preparing";
 
 class AudioFilePickerModal extends FuzzySuggestModal<TFile> {
@@ -63,7 +69,7 @@ export default class YapDictationPlugin extends Plugin {
   private engine!: LocalSpeechEngine;
   private state: PluginState = "idle";
   private recording: MicRecordingSession | null = null;
-  private recordTimer: ReturnType<typeof setInterval> | null = null;
+  private recordTimer: number | null = null;
   private ribbonEl: HTMLElement | null = null;
   private statusEl: HTMLElement | null = null;
   private statusTextEl: HTMLElement | null = null;
@@ -90,7 +96,9 @@ export default class YapDictationPlugin extends Plugin {
   async onload(): Promise<void> {
     await this.loadSettings();
 
-    const cacheDir = normalizePath(`${this.manifest.dir ?? ".obsidian/plugins/yap-voice-dictation"}/cache`);
+    const cacheDir = normalizePath(
+      `${this.manifest.dir ?? `${this.app.vault.configDir}/plugins/yap-voice-dictation`}/cache`
+    );
     const wasmPath = normalizePath(`${cacheDir}/${ORT_WASM.filename}`);
 
     this.engine = new LocalSpeechEngine({
@@ -274,8 +282,8 @@ export default class YapDictationPlugin extends Plugin {
   }
 
   private stopRecordTimer(): void {
-    if (this.recordTimer) {
-      clearInterval(this.recordTimer);
+    if (this.recordTimer !== null) {
+      window.clearInterval(this.recordTimer);
       this.recordTimer = null;
     }
   }
@@ -313,7 +321,7 @@ export default class YapDictationPlugin extends Plugin {
     for (const file of files) {
       titles.push(file.basename);
       const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-      const rawAliases = fm?.aliases ?? fm?.alias;
+      const rawAliases: unknown = fm?.aliases ?? fm?.alias;
       if (Array.isArray(rawAliases)) {
         for (const a of rawAliases) {
           if (typeof a === "string") aliases.push(a);
@@ -413,7 +421,7 @@ export default class YapDictationPlugin extends Plugin {
       this.recording = await startMicRecording();
       this.state = "recording";
       this.updateUi();
-      this.recordTimer = setInterval(() => this.updateUi(), 500);
+      this.recordTimer = window.setInterval(() => this.updateUi(), 500);
       new Notice("Yap is listening. Click the mic icon or run the command again to finish.");
     } catch (err) {
       this.targetEditor = null;
@@ -498,22 +506,25 @@ export default class YapDictationPlugin extends Plugin {
     const dateName = `${yyyy}-${mm}-${dd}`;
 
     // Respect core Daily Notes folder setting if configured.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const dailyPlugin = (this.app as any).internalPlugins?.getPluginById?.("daily-notes");
+    const host = this.app as unknown as InternalPluginsHost;
+    const dailyPlugin = host.internalPlugins?.getPluginById?.("daily-notes");
     const folder = typeof dailyPlugin?.instance?.options?.folder === "string"
       ? dailyPlugin.instance.options.folder.trim()
       : "";
     const notePath = normalizePath(folder ? `${folder}/${dateName}.md` : `${dateName}.md`);
 
-    let file = this.app.vault.getAbstractFileByPath(notePath);
-    if (!(file instanceof TFile)) {
+    const existing = this.app.vault.getAbstractFileByPath(notePath);
+    let file: TFile;
+    if (existing instanceof TFile) {
+      file = existing;
+    } else {
       if (folder && !(await this.app.vault.adapter.exists(normalizePath(folder)))) {
         await this.app.vault.createFolder(normalizePath(folder));
       }
       file = await this.app.vault.create(notePath, `# ${dateName}\n\n`);
     }
     const leaf = this.app.workspace.getLeaf(false);
-    await leaf.openFile(file as TFile);
+    await leaf.openFile(file);
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!view) return null;
     const lastLine = view.editor.lastLine();
