@@ -64,6 +64,14 @@ By default, loading this plugin makes **zero network requests**. Network access 
 - **Obsidian & developer voice-to-prompt blueprints (16 silent templates, CC BY 4.0):** [yapapp.cc/workflows](https://yapapp.cc/workflows?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=workflows) and [founden-bot/offline-voice-coding-kit](https://github.com/founden-bot/offline-voice-coding-kit)
 - **Team & Lab Lifetime Bundles (pay once, zero renewals):** Buy 3 ($267), 5 ($395), or 10 ($690) transferable Yap Pro seats once on Stripe (covering this Obsidian plugin, Mac, Windows, iPhone, and Android) at [yapapp.cc/teams/lifetime](https://yapapp.cc/teams/lifetime?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=teams), or share our [printable IT & privacy procurement kits](https://yapapp.cc/procurement?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=procurement).
 
+## Try Offline Now or Own Yap Pro Lifetime (No Subscription Required)
+
+Built for Obsidian writers & PKM who want speech recognition that never leaves their device:
+
+- **Try local audio-to-text in your browser (zero install, zero upload):** [yapapp.cc/audio-to-text](https://yapapp.cc/audio-to-text?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=demo)
+- **3-Year Offline vs Cloud Cost Calculator & Playbooks:** [Savings Calculator](https://yapapp.cc/calculator?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=calculator) · [Hands-Free & Privacy Playbooks](https://yapapp.cc/playbooks/rsi-accessibility-hands-free-dictation?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=playbook)
+- **Zero-Login Stripe Checkout:** [Own Yap Pro Lifetime ($99 launch through Jan 7, regular $129 once)](https://yapapp.cc/pricing?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=lifetime#prepaid) or [Team Lifetime Packs (3/5/10 seats with VAT/EIN invoice)](https://yapapp.cc/teams/lifetime?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=teams#order)
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
