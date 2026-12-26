@@ -59,6 +59,11 @@ By default, loading this plugin makes **zero network requests**. Network access 
 2. Extract the files into `<your-vault>/.obsidian/plugins/yap-voice-dictation/`.
 3. Reload Obsidian and enable **Yap** under **Settings > Community plugins**.
 
+## Voice-to-Prompt Workflows & Team Lifetime Licences
+
+- **Obsidian & developer voice-to-prompt blueprints (16 silent templates, CC BY 4.0):** [yapapp.cc/workflows](https://yapapp.cc/workflows?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=workflows) and [founden-bot/offline-voice-coding-kit](https://github.com/founden-bot/offline-voice-coding-kit)
+- **Team & Lab Lifetime Bundles (pay once, zero renewals):** Buy 3 ($267), 5 ($395), or 10 ($690) transferable Yap Pro seats once on Stripe (covering this Obsidian plugin, Mac, Windows, iPhone, and Android) at [yapapp.cc/teams/lifetime](https://yapapp.cc/teams/lifetime?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=teams), or share our [printable IT & privacy procurement kits](https://yapapp.cc/procurement?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=procurement).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
