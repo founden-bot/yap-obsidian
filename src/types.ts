@@ -26,7 +26,8 @@ export interface YapAccount {
   checkAgainAt: number;
 }
 
-export type ModelTier = "base" | "tiny";
+/** `best` runs on the graphics chip; the other two run on the processor of any computer or phone. */
+export type ModelTier = "best" | "base" | "tiny";
 export type TranscriptDestination = "new-note" | "cursor";
 
 export interface YapPluginSettings {
@@ -39,6 +40,12 @@ export interface YapPluginSettings {
   autoWikilinkVaultTitles: boolean;
   includeTimestamps: boolean;
   transcriptDestination: TranscriptDestination;
+  keepRecording: boolean;
+  autoTranscribe: boolean;
+  /** `KeyboardEvent.code` of the key held to talk, or empty when only the command and the icons are used. */
+  holdKey: string;
+  /** Finished dictations, counted here only: the first ones explain themselves, later ones stay quiet. */
+  dictations: number;
   customWords: CustomWord[];
   savedTexts: SavedText[];
   account: YapAccount | null;
@@ -48,7 +55,7 @@ export const FREE_LIMITS = {
   words: 5,
   vaultWords: 10,
   savedTexts: 3,
-  audioMinutes: 10,
+  audioMinutes: 60,
 } as const;
 
 export const PRO_LIMITS = {
@@ -68,6 +75,10 @@ export const DEFAULT_SETTINGS: YapPluginSettings = {
   autoWikilinkVaultTitles: false,
   includeTimestamps: true,
   transcriptDestination: "new-note",
+  keepRecording: false,
+  autoTranscribe: false,
+  holdKey: "",
+  dictations: 0,
   customWords: [],
   savedTexts: [],
   account: null,
@@ -82,9 +93,23 @@ export const AUDIO_EXTENSIONS = new Set([
   "flac",
   "aac",
   "mp4",
+  "mov",
+  "3gp",
 ]);
 
 export const SPEECH_MODELS = {
+  best: {
+    english: {
+      model: "onnx-community/whisper-large-v3-turbo",
+      revision: "360ebcde2559d60bb474678be3c1de9ef347d01a",
+      approxMb: 564,
+    },
+    multilingual: {
+      model: "onnx-community/whisper-large-v3-turbo",
+      revision: "360ebcde2559d60bb474678be3c1de9ef347d01a",
+      approxMb: 564,
+    },
+  },
   base: {
     english: {
       model: "onnx-community/whisper-base.en",
@@ -120,6 +145,16 @@ export const ORT_WASM = {
   ],
 } as const;
 
+/** The same runtime with its graphics chip part, only downloaded for the `best` model. */
+export const ORT_WASM_GPU = {
+  filename: "ort-wasm-simd-threaded.asyncify.wasm",
+  sha256: "49871f5a4409519797e127440868a6d1923339d9185907f301a5b2a1d90af082",
+  urls: [
+    "https://yapapp.cc/dictation/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm",
+    "https://github.com/founden-bot/yap-obsidian/releases/download/1.0.0/ort-wasm-simd-threaded.asyncify.wasm",
+  ],
+} as const;
+
 export const YAP_LINKS = {
   obsidianPage: "https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin",
   proPage: "https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro",
@@ -129,8 +164,16 @@ export const YAP_LINKS = {
   supportPage: "https://yapapp.cc/support",
 } as const;
 
+export const HOLD_KEYS: ReadonlyArray<{ code: string; label: string }> = [
+  { code: "", label: "Off" },
+  { code: "F8", label: "F8" },
+  { code: "F9", label: "F9" },
+  { code: "ControlRight", label: "Right Ctrl" },
+  { code: "AltRight", label: "Right Alt / Option" },
+];
+
 export const COMMON_LANGUAGES: ReadonlyArray<{ code: string; label: string }> = [
-  { code: "en", label: "English (fastest, highest accuracy)" },
+  { code: "en", label: "English" },
   { code: "auto", label: "Auto-detect (99 languages)" },
   { code: "de", label: "German" },
   { code: "es", label: "Spanish" },

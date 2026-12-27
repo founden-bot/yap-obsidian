@@ -1,84 +1,95 @@
-# Yap for Obsidian
+# Yap Voice Dictation
 
-Local on-device voice dictation and vault audio transcription for Obsidian. Speak directly into your notes or transcribe `.m4a`, `.mp3`, `.wav`, `.ogg`, `.webm`, and `.flac` recordings stored in your vault. Speech recognition runs on your own device with Whisper via WebAssembly: no OpenAI API key, no cloud audio upload, and full offline support after the one-time model download.
+Speech to text for Obsidian that runs on your own computer or phone. Dictate into any note, or turn the recordings in your vault into text. The speech recognition is Whisper, on your device: no API key, no account, and no audio sent to a cloud. After the model has downloaded once, it works offline.
 
-![Yap for Obsidian preview](./preview.png)
+![A note in Obsidian with a dictated paragraph and a recording with its transcript underneath](./preview.png)
 
-## Features
+## What it does
 
-- **100% on-device speech recognition:** Audio never leaves your computer or phone. Works completely offline once the local Whisper speech model is downloaded.
-- **Live voice dictation into any note:** Click the microphone icon in the ribbon, click the status bar indicator, or run **Yap: Start or stop voice dictation** from the Command Palette. Clean text is inserted at your cursor with automatic spacing and punctuation.
-- **Daily note capture:** Run **Yap: Dictate into today's daily note** to open or create today's daily note (respecting your Daily Notes folder) and dictate straight to the bottom.
-- **Offline vault audio transcription:** Right-click any audio file in the file explorer and choose **Transcribe with Yap (offline)**, or run **Yap: Transcribe audio file in vault** to create a timestamped Markdown transcript note (or insert at your cursor).
-- **Vault vocabulary and custom words:** Automatically spells your vault's note titles and frontmatter aliases accurately when you speak them, plus your own custom words and misheard spellings. Highlight any word in a note and run **Yap: Add selected text to custom words**.
-- **Voice templates:** Define trigger phrases (for example, `meeting template`) that expand into reusable Markdown blocks when spoken.
-- **99 languages:** Choose English (faster English-only Whisper model), any specific language, or automatic language detection.
-- **Desktop and mobile:** Zero Node.js or native binary dependencies. Runs on macOS, Windows, Linux, iOS, and Android.
+**Dictate where your cursor is.** Click the microphone in the ribbon, run *Start or stop voice dictation*, or hold a key while you talk. It writes into your notes, the search box and other text fields, with punctuation and spacing.
+
+**Transcribe the recordings in a note.** Record with Obsidian's own Audio recorder or drop a voice memo into a note, then run *Transcribe the recordings in this note*. Each transcript appears under its recording, with times, in a callout that folds.
+
+**Transcribe any audio file in the vault.** Right-click it and choose *Transcribe with Yap (offline)*. You get a note next to the file, with a link to the recording and times. Works with m4a, mp3, wav, ogg, webm, flac, aac, mp4, mov and 3gp. Long recordings are cut in the pauses, so no word is split.
+
+**Your names, spelled your way.** Yap reads your note titles and aliases on your device and spells people, projects and terms as you do. Add words of your own, with the way they are usually misheard.
+
+**Straight into today's daily note.** *Dictate into today's daily note* opens or creates it under your Daily notes settings (folder, date format and template) and writes at the bottom.
+
+**Voice templates.** Say a phrase such as "meeting template" to insert a block of Markdown.
+
+## Choosing a model
+
+| Model | Download | Runs on | Good for |
+| --- | --- | --- | --- |
+| Most accurate (Whisper large v3 turbo) | 564 MB, once | the graphics chip of a Mac or PC | every language, meetings, accents |
+| Standard (Whisper base) | 77 MB, once | any computer or phone | clear English |
+| Small (Whisper tiny) | 41 MB, once | older phones and computers | short notes |
+
+Words wrong in our test inside Obsidian on a Mac with an Apple chip (60 recordings with known texts, December 2026):
+
+| Speech | Standard | Most accurate |
+| --- | --- | --- |
+| Clear English (351 words) | 8.0% | 4.6% |
+| People talking in meetings, English (389 words) | 23.1% | 19.5% |
+| Dutch (501 words) | 35.5% | 4.0% |
+
+If you speak another language than English, take the most accurate model. Yap offers it when your computer can run it.
 
 ## Commands
 
-No default hotkeys are set so your existing shortcuts are never overridden. Assign any hotkey you like in **Settings > Hotkeys**:
+No hotkeys are set, so nothing of yours is overridden. Assign them under **Settings > Hotkeys**, or pick a key to hold while talking in the plugin's settings.
 
-- `Yap: Start or stop voice dictation`
-- `Yap: Cancel current dictation`
-- `Yap: Transcribe audio file in vault`
-- `Yap: Dictate into today's daily note`
-- `Yap: Add selected text to custom words`
-- `Yap: Download or verify offline speech model`
-- `Yap: Open Yap Pro plans`
+- Start or stop voice dictation
+- Cancel current dictation
+- Transcribe the recordings in this note
+- Transcribe audio file in vault
+- Dictate into today's daily note
+- Insert the last dictation again
+- Add selected text to custom words
+- Download or verify offline speech model
+- Open Yap Pro plans
 
-## Free features and optional Yap Pro account
+## Free and Pro
 
-Dictation is free with no account required:
+Everything in this table's first column works without an account.
 
-- **Free (no account):** Unlimited live voice dictation into your notes, vault audio transcription up to 10 minutes per file, up to 5 custom words, up to 10 automatic vault note titles, and up to 3 saved voice templates.
-- **Yap Pro (optional paid plan):** Unlocks unlimited custom words (up to 1,000), full-vault note-title spelling (up to 1,000 titles), optional `[[wikilink]]` auto-linking of spoken note titles, unlimited saved voice templates (up to 500), unlimited-length local audio transcription, and [Yap desktop and mobile apps](https://yapapp.cc/obsidian) for dictating into every app outside Obsidian.
+| | Free | Yap Pro |
+| --- | --- | --- |
+| Dictation | unlimited | unlimited |
+| Every speech model | yes | yes |
+| Length of a recording | 60 minutes | 4 hours |
+| Recordings in a note | one at a time | all at once |
+| New recordings transcribed automatically | no | yes |
+| Note titles spelled your way | 10 | 1,000 |
+| Spoken note titles become `[[wikilinks]]` | no | yes |
+| Words of your own | 5 | 1,000 |
+| Voice templates | 3 | 500 |
+| Yap for Mac, Windows, iPhone and Android, for dictating outside Obsidian | trial | yes |
 
-Plans and pricing are listed at [yapapp.cc/obsidian#pro](https://yapapp.cc/obsidian#pro). You can sign in optionally from plugin settings using a 6-digit email verification code.
+Prices are at [yapapp.cc/obsidian](https://yapapp.cc/obsidian#pro). Sign in from the plugin's settings with a code sent to your email.
 
-## Network and privacy disclosure
+## Privacy and network use
 
-By default, loading this plugin makes **zero network requests**. Network access occurs only in two explicit user-initiated cases:
+Opening Obsidian with this plugin makes no network request. There are two cases in which it does, both started by you:
 
-1. **One-time local speech model download (when you first dictate, transcribe an audio file, or click "Download or verify model"):**
-   - Downloads the SHA-256-verified ONNX WebAssembly binary (`ort-wasm-simd-threaded.wasm`, ~14 MB) from `https://yapapp.cc/dictation/vendor/ort/ort-wasm-simd-threaded.wasm` into `.obsidian/plugins/yap-voice-dictation/cache/`.
-   - Downloads the pinned quantized Whisper ONNX model weights (`onnx-community/whisper-base.en` ~77 MB, `onnx-community/whisper-base`, or `onnx-community/whisper-tiny.en` ~41 MB) from `huggingface.co` into local browser cache.
-   - No remote JavaScript is ever downloaded or executed. After the download finishes, dictation and audio transcription run 100% offline.
-2. **Optional Yap Pro account sign-in (only if you sign in under Settings):**
-   - Communicates only with `https://yapapp.cc/api/account/code`, `/api/account/verify`, `/api/desktop/license`, and `/api/desktop/link` using a random local device token to verify your Pro entitlement (checked at most twice a day, with a 7-day offline grace window).
-   - No audio, transcripts, notes, vault titles, custom words, or telemetry are ever sent anywhere.
+1. **The speech model, once.** The first time you dictate, transcribe or press *Download now*, it fetches the speech runtime from `yapapp.cc` (14 MB, or 27 MB for the most accurate model; GitHub is the backup) into the plugin's own folder and checks it against a SHA-256 fingerprint, and the Whisper model from `huggingface.co` into Obsidian's local storage. No code is downloaded: everything that runs is in this plugin.
+2. **A Yap Pro account, only if you sign in.** The plugin sends your email address and the code to `yapapp.cc`, and then checks the plan with a random device token, at most twice a day.
 
-## Installation
+Your voice, transcripts, notes, note titles and words are never sent anywhere, and there is no usage tracking. The microphone is open only while Yap says it is listening.
 
-### From Obsidian Community Plugins
-1. Open **Settings > Community plugins > Browse**.
-2. Search for **Yap** and click **Install**, then **Enable**.
+## Install
 
-### Manual installation
-1. Download `yap-obsidian-1.0.2.zip` (or `main.js`, `manifest.json`, and `styles.css`) from the latest [GitHub Release](https://github.com/founden-bot/yap-obsidian/releases) or [yapapp.cc/obsidian](https://yapapp.cc/obsidian).
-2. Extract the files into `<your-vault>/.obsidian/plugins/yap-voice-dictation/`.
-3. Reload Obsidian and enable **Yap** under **Settings > Community plugins**.
+In Obsidian: **Settings > Community plugins > Browse**, search for **Yap Voice Dictation**, install and enable.
 
-## Voice-to-Prompt Workflows & Team Lifetime Licences
+By hand: take `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/founden-bot/yap-obsidian/releases/latest), put them in `<your vault>/.obsidian/plugins/yap-voice-dictation/`, restart Obsidian and enable the plugin.
 
-- **Obsidian & developer voice-to-prompt blueprints (16 silent templates, CC BY 4.0):** [yapapp.cc/workflows](https://yapapp.cc/workflows?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=workflows) and [founden-bot/offline-voice-coding-kit](https://github.com/founden-bot/offline-voice-coding-kit)
-- **Team & Lab Lifetime Bundles (pay once, zero renewals):** Buy 3 ($267), 5 ($395), or 10 ($690) transferable Yap Pro seats once on Stripe (covering this Obsidian plugin, Mac, Windows, iPhone, and Android) at [yapapp.cc/teams/lifetime](https://yapapp.cc/teams/lifetime?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=teams), or share our [printable IT & privacy procurement kits](https://yapapp.cc/procurement?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=procurement).
+## If something does not work
 
-## Try Offline Now or Own Yap Pro Lifetime (No Subscription Required)
-
-Built for Obsidian writers & PKM who want speech recognition that never leaves their device:
-
-- **Try local audio-to-text in your browser (zero install, zero upload):** [yapapp.cc/audio-to-text](https://yapapp.cc/audio-to-text?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=demo)
-- **3-Year Offline vs Cloud Cost Calculator & Playbooks:** [Savings Calculator](https://yapapp.cc/calculator?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=calculator) · [Hands-Free & Privacy Playbooks](https://yapapp.cc/playbooks/rsi-accessibility-hands-free-dictation?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=playbook)
-- **Zero-Login Stripe Checkout:** [Own Yap Pro Lifetime ($99 launch through Jan 7, regular $129 once)](https://yapapp.cc/pricing?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=lifetime#prepaid) or [Team Lifetime Packs (3/5/10 seats with VAT/EIN invoice)](https://yapapp.cc/teams/lifetime?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=teams#order)
-
-## Real Product Walkthrough Demos (Recorded on Apple Silicon Mac)
-
-- **[Watch Demo 1 (57s MP4): Offline Voice Coding, Live Local Browser Transcription & 3-Year Savings Calculator](https://youtu.be/LyuFIJhJ3Yo) ([MP4 download](https://github.com/founden-bot/offline-voice-coding-kit/releases/download/v1.2.0/yap-offline-voice-coding-mac-demo.mp4))**
-- **[Watch Demo 2 (60s MP4): Private Offline Dictation for Writers, Clinicians, HIPAA/GDPR Teams & Zero-Login Stripe Checkout](https://youtu.be/-yBC3hoR2hU) ([MP4 download](https://github.com/founden-bot/offline-voice-coding-kit/releases/download/v1.2.0/yap-private-mac-dictation-teams-demo.mp4))**
+- **Nothing is heard:** allow Obsidian to use the microphone in your system's privacy settings.
+- **The most accurate model is not in the list:** it needs a graphics chip that Obsidian can use, on a computer. Phones use the other two.
+- **Anything else:** [open an issue](https://github.com/founden-bot/yap-obsidian/issues) with your Obsidian version and what the message said.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
-
-- **Self-hosted Nextcloud & LibreOffice Writer:** [Yap for Nextcloud (AGPL-3.0, browser-local Whisper, zero GPU server)](https://yapapp.cc/nextcloud?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=nextcloud) ([Deutsch](https://yapapp.cc/de/nextcloud)) and [Yap for LibreOffice Writer (.oxt, MIT)](https://yapapp.cc/libreoffice?utm_source=github&utm_medium=readme&utm_campaign=yap-obsidian&utm_content=libreoffice) ([Deutsch](https://yapapp.cc/de/libreoffice)).
+MIT, see [LICENSE](LICENSE).

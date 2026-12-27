@@ -481,24 +481,42 @@ export interface TranscriptSegment {
   text: string;
 }
 
+const LIMIT_LINK =
+  "https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro";
+
+function segmentLines(segments: TranscriptSegment[], includeTimestamps: boolean): string[] {
+  return segments
+    .map((seg) => ({ ...seg, text: seg.text.trim() }))
+    .filter((seg) => seg.text)
+    .map((seg) => (includeTimestamps ? `**[${formatTimestamp(seg.startSec)}]** ${seg.text}` : seg.text));
+}
+
+function limitLine(minutes: number): string {
+  return `Stopped at ${minutes} minutes (free limit). [Upgrade to Yap Pro](${LIMIT_LINK}) and sign in under plugin settings to transcribe full-length recordings locally.`;
+}
+
 export function formatTranscriptMarkdown(
   sourceFileName: string,
   segments: TranscriptSegment[],
   options: { includeTimestamps: boolean; truncatedAtMinutes?: number | null }
 ): string {
-  const lines: string[] = [`# Transcript: ${sourceFileName}`, ""];
-  lines.push(`Source: ![[${sourceFileName}]]`, "");
-  for (const seg of segments) {
-    const clean = seg.text.trim();
-    if (!clean) continue;
-    lines.push(options.includeTimestamps ? `**[${formatTimestamp(seg.startSec)}]** ${clean}` : clean);
-    lines.push("");
-  }
-  if (options.truncatedAtMinutes) {
-    lines.push(
-      `> Stopped at ${options.truncatedAtMinutes} minutes (free limit). [Upgrade to Yap Pro](https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro) and sign in under plugin settings to transcribe full-length recordings locally.`
-    );
-    lines.push("");
-  }
-  return lines.join("\n").trimEnd() + "\n";
+  const blocks = [`# Transcript: ${sourceFileName}`, `Source: ![[${sourceFileName}]]`, ...segmentLines(segments, options.includeTimestamps)];
+  if (options.truncatedAtMinutes) blocks.push(`> ${limitLine(options.truncatedAtMinutes)}`);
+  return blocks.join("\n\n") + "\n";
+}
+
+/** A transcript that stands under its recording in the same note, as a callout that folds. */
+export function formatTranscriptCallout(
+  sourceFileName: string,
+  segments: TranscriptSegment[],
+  options: { includeTimestamps: boolean; truncatedAtMinutes?: number | null }
+): string {
+  const blocks = segmentLines(segments, options.includeTimestamps);
+  if (options.truncatedAtMinutes) blocks.push(limitLine(options.truncatedAtMinutes));
+  const body = blocks.join("\n\n").split("\n").map((line) => (line ? `> ${line}` : ">"));
+  return [transcriptCalloutTitle(sourceFileName), ...body].join("\n");
+}
+
+export function transcriptCalloutTitle(sourceFileName: string): string {
+  return `> [!quote]+ Transcript: ${sourceFileName}`;
 }

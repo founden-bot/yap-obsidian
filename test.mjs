@@ -18,6 +18,7 @@ const {
   smartSpace,
   formatTimestamp,
   formatTranscriptMarkdown,
+  formatTranscriptCallout,
 } = textMod;
 
 const { readLease, hasActivePro, isFreeTrial, sendSignInCode, verifySignInCode, refreshAccount, getPlansUrl } = accountMod;
@@ -100,6 +101,30 @@ assert.ok(md.includes("**[00:00]** First answer."));
 assert.ok(md.includes("**[00:28]** Second answer."));
 assert.ok(md.includes("Stopped at 10 minutes"));
 assert.ok(md.includes("https://yapapp.cc/obsidian?utm_source=obsidian&utm_medium=plugin&utm_campaign=obsidian-plugin&from=plugin#pro"));
+
+assert.equal(
+  formatTranscriptCallout("memo.m4a", [{ startSec: 0, text: "One." }, { startSec: 20, text: " " }, { startSec: 41, text: "Two." }], { includeTimestamps: true }),
+  "> [!quote]+ Transcript: memo.m4a\n> **[00:00]** One.\n>\n> **[00:41]** Two."
+);
+
+// 4b. Long recordings are cut in a pause, and silence is never sent to the model
+const { pieceEnds, isSilent } = await import(path.join(here, ".test-engine.mjs"));
+const RATE = 16_000;
+const talk = new Float32Array(70 * RATE).map((_, i) => 0.2 * Math.sin(i / 9));
+talk.fill(0, 21 * RATE, 21.4 * RATE);
+talk.fill(0, 45 * RATE, 45.4 * RATE);
+const ends = pieceEnds(talk, talk.length).map((at) => at / RATE);
+assert.equal(ends.length, 3);
+assert.ok(ends[0] > 21 && ends[0] < 21.4, `first cut in the pause, not at ${ends[0]}`);
+assert.ok(ends[1] > 45 && ends[1] < 45.4, `second cut in the pause, not at ${ends[1]}`);
+assert.equal(ends[2], 70);
+assert.deepEqual(pieceEnds(talk, 10 * RATE), [10 * RATE]);
+assert.equal(isSilent(new Float32Array(RATE)), true);
+assert.equal(isSilent(talk), false);
+
+// 4c. Obsidian's workers carry Node's process: the worker hides it before the speech library starts
+const { SPEECH_WORKER_SOURCE } = await import(path.join(here, ".test-worker.mjs"));
+assert.ok(SPEECH_WORKER_SOURCE.startsWith('try{Object.defineProperty(globalThis,"process"'));
 
 // 5. Account lease & offline 7-day grace tests
 const makeLease = (payload) =>
@@ -219,7 +244,6 @@ assert.ok(fs.existsSync(path.join(here, "styles.css")));
 assert.ok(fs.existsSync(path.join(here, `yap-obsidian-${manifest.version}.zip`)));
 
 // Clean temporary test bundles
-fs.rmSync(path.join(here, ".test-text.mjs"), { force: true });
-fs.rmSync(path.join(here, ".test-account.mjs"), { force: true });
+for (const name of ["text", "account", "engine", "worker"]) fs.rmSync(path.join(here, `.test-${name}.mjs`), { force: true });
 
 console.log("All Yap for Obsidian unit and compliance tests passed.");

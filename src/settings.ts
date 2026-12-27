@@ -4,6 +4,7 @@ import { addWord, normalizeTexts, normalizeWords } from "./text-processing";
 import {
   COMMON_LANGUAGES,
   FREE_LIMITS,
+  HOLD_KEYS,
   PRO_LIMITS,
   YAP_LINKS,
 } from "./types";
@@ -40,7 +41,7 @@ export class YapSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Language")
-      .setDesc("English uses the faster English-only Whisper model. Auto-detect and other choices use the 99-language model.")
+      .setDesc("The language you speak. With English, the standard model is one made for English alone.")
       .addDropdown((dropdown) => {
         for (const item of COMMON_LANGUAGES) {
           dropdown.addOption(item.code, item.label);
@@ -51,36 +52,57 @@ export class YapSettingTab extends PluginSettingTab {
         });
       });
 
-    new Setting(containerEl)
-      .setName("Speech model size")
-      .setDesc("Base (~77 MB) is more accurate. Tiny (~41 MB) downloads faster and uses less memory on phones or older computers.")
+    const modelSetting = new Setting(containerEl)
+      .setName("Speech model")
+      .setDesc("Downloaded once, then used offline. Your voice never leaves this device.")
       .addDropdown((dropdown) => {
         dropdown
-          .addOption("base", "Base (recommended, ~77 MB)")
-          .addOption("tiny", "Tiny (faster, lower memory, ~41 MB)")
+          .addOption("base", "Standard (77 MB)")
+          .addOption("tiny", "Small, for phones and older computers (41 MB)")
           .setValue(this.plugin.settings.modelTier)
           .onChange(async (value) => {
-            this.plugin.settings.modelTier = value === "tiny" ? "tiny" : "base";
+            this.plugin.settings.modelTier = value === "best" || value === "tiny" ? value : "base";
             await this.plugin.saveSettings();
           });
+        void this.plugin.canRunBest().then((can) => {
+          if (!can) return;
+          dropdown.addOption("best", "Most accurate, on the graphics chip (564 MB)");
+          dropdown.selectEl.prepend(dropdown.selectEl.options[dropdown.selectEl.options.length - 1]);
+          dropdown.setValue(this.plugin.settings.modelTier);
+        });
+      });
+    modelSetting.addButton((btn) => {
+      btn.setButtonText("Download now").onClick(async () => {
+        btn.setDisabled(true).setButtonText("Downloading...");
+        try {
+          await this.plugin.prepareModel((text) => btn.setButtonText(text));
+          new Notice("The speech model is ready.");
+        } catch (err) {
+          new Notice(err instanceof Error ? err.message : "Could not download the speech model.");
+        } finally {
+          btn.setDisabled(false).setButtonText("Download now");
+        }
+      });
+    });
+
+    new Setting(containerEl)
+      .setName("Hold a key to talk")
+      .setDesc("Hold it while you speak and let go to write. A command and the microphone icon start and stop too.")
+      .addDropdown((dropdown) => {
+        for (const key of HOLD_KEYS) dropdown.addOption(key.code, key.label);
+        dropdown.setValue(this.plugin.settings.holdKey).onChange(async (value) => {
+          this.plugin.settings.holdKey = value;
+          await this.plugin.saveSettings();
+        });
       });
 
     new Setting(containerEl)
-      .setName("Offline speech model")
-      .setDesc("Downloaded once to local storage when you dictate or click download. Audio never leaves your device.")
-      .addButton((btn) => {
-        btn.setButtonText("Download or verify model").onClick(async () => {
-          btn.setDisabled(true);
-          btn.setButtonText("Downloading...");
-          try {
-            await this.plugin.prepareModel();
-            new Notice("Yap offline speech model is ready.");
-          } catch (err) {
-            new Notice(err instanceof Error ? err.message : "Could not download speech model.");
-          } finally {
-            btn.setDisabled(false);
-            btn.setButtonText("Download or verify model");
-          }
+      .setName("Keep the recording")
+      .setDesc("Save what you said as an audio file with your attachments and embed it above the text.")
+      .addToggle((toggle) => {
+        toggle.setValue(this.plugin.settings.keepRecording).onChange(async (value) => {
+          this.plugin.settings.keepRecording = value;
+          await this.plugin.saveSettings();
         });
       });
 
@@ -186,6 +208,28 @@ export class YapSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         });
       });
+
+    const arriveSetting = new Setting(containerEl)
+      .setName("Transcribe new recordings automatically")
+      .setDesc(
+        pro
+          ? "A recording that lands in this vault, from your phone or a recorder, gets its transcript note without a click."
+          : "A recording that lands in this vault, from your phone or a recorder, gets its transcript note without a click (Yap Pro)."
+      )
+      .addToggle((toggle) => {
+        toggle
+          .setValue(pro && this.plugin.settings.autoTranscribe)
+          .setDisabled(!pro)
+          .onChange(async (value) => {
+            this.plugin.settings.autoTranscribe = value;
+            await this.plugin.saveSettings();
+          });
+      });
+    if (!pro) {
+      arriveSetting.addButton((btn) => {
+        btn.setButtonText("Unlock with Pro").onClick(openUpgrade);
+      });
+    }
 
     // Custom words section
     new Setting(containerEl).setName("Custom words").setHeading();
@@ -319,9 +363,9 @@ export class YapSettingTab extends PluginSettingTab {
           : "";
       box.createEl("p", {
         text: freeTrial
-          ? `Signed in as ${account.email}. Free trial active${trialEndText}: full-vault note-title spelling, [[wikilinks]], and ${PRO_LIMITS.audioMinutes}-minute audio transcription are unlocked. Upgrade anytime to keep Pro.`
+          ? `Signed in as ${account.email}. Free trial active${trialEndText}: full-vault note-title spelling, [[wikilinks]], recordings up to ${PRO_LIMITS.audioMinutes / 60} hours and automatic transcripts are unlocked. Upgrade anytime to keep Pro.`
           : pro
-            ? `Signed in as ${account.email}. Yap Pro is active: up to ${PRO_LIMITS.words} custom words, full-vault note-title spelling, [[wikilink]] auto-linking, and ${PRO_LIMITS.audioMinutes}-minute local audio transcription.`
+            ? `Signed in as ${account.email}. Yap Pro is active: up to ${PRO_LIMITS.words} custom words, full-vault note-title spelling, [[wikilink]] auto-linking, recordings up to ${PRO_LIMITS.audioMinutes / 60} hours and automatic transcripts.`
             : `Signed in as ${account.email}. Your account does not currently have an active Yap Pro plan. Live dictation remains free.`,
       });
       const actions = box.createDiv({ cls: "yap-pro-actions" });
@@ -347,7 +391,7 @@ export class YapSettingTab extends PluginSettingTab {
       });
     } else {
       box.createEl("p", {
-        text: "Dictation is free with no account. Sign in with an optional Yap Pro account to unlock full-vault note-title spelling (up to 1,000 titles), [[wikilink]] auto-linking, unlimited custom words, full-length audio transcription, and Yap Desktop across Mac, Windows, iPhone, and Android.",
+        text: `Dictation is free with no account, and so are recordings up to ${FREE_LIMITS.audioMinutes} minutes. Yap Pro adds recordings up to ${PRO_LIMITS.audioMinutes / 60} hours, every recording in a note at once, automatic transcripts of new recordings, the spelling of ${PRO_LIMITS.vaultWords.toLocaleString()} note titles with [[wikilinks]], ${PRO_LIMITS.words.toLocaleString()} words of your own, and the Yap apps for dictating outside Obsidian.`,
       });
       const emailRow = box.createDiv({ cls: "yap-add-row" });
       const emailInput = emailRow.createEl("input", {

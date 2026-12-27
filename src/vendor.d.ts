@@ -9,7 +9,7 @@ declare module "yap-vendor/transformers" {
   export interface AsrPipelineOptions {
     revision?: string;
     device?: string;
-    dtype?: string;
+    dtype?: string | Record<string, string>;
     progress_callback?: (event: PipelineProgressEvent) => void;
   }
 
@@ -32,6 +32,7 @@ declare module "yap-vendor/transformers" {
 
   export interface TransformersEnv {
     allowLocalModels: boolean;
+    remotePathTemplate: string;
     useWasmCache: boolean;
     backends: {
       onnx: {
@@ -65,4 +66,5 @@ declare module "yap-vendor/speech-language" {
 declare module "yap-vendor/generated-worker" {
   export const SPEECH_WORKER_SOURCE: string;
   export const ORT_MJS_SOURCE: string;
+  export const ORT_GPU_MJS_SOURCE: string;
 }
