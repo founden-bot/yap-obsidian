@@ -11,6 +11,8 @@ export interface BinaryCacheAdapter {
 export interface SpeechProgress {
   stage: "wasm" | "model" | "warming" | "ready" | "transcribing";
   loadedBytes?: number;
+  /** The model is on the device already: these bytes come from there, not from the network. */
+  saved?: boolean;
   totalMb?: number;
   chunkIndex?: number;
   chunkCount?: number;
@@ -25,6 +27,7 @@ interface WorkerResponse {
   type?: string;
   stage?: SpeechProgress["stage"];
   loadedBytes?: number;
+  saved?: boolean;
   id?: number;
   error?: string;
   text?: string;
@@ -175,6 +178,7 @@ export class LocalSpeechEngine {
         this.progressListener?.({
           stage: data.stage,
           loadedBytes: typeof data.loadedBytes === "number" ? data.loadedBytes : undefined,
+          saved: data.saved === true,
           totalMb: this.loadingMb,
         });
         return;

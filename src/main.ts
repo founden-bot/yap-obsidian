@@ -93,6 +93,7 @@ export default class YapDictationPlugin extends Plugin {
   private ribbonEl: HTMLElement | null = null;
   private statusEl: HTMLElement | null = null;
   private statusTextEl: HTMLElement | null = null;
+  private phoneBar: { notice: Notice; el: HTMLElement; textEl: HTMLElement; actionsEl: HTMLElement } | null = null;
   private target: Target | null = null;
   private lastText = "";
   private holding = false;
@@ -162,6 +163,7 @@ export default class YapDictationPlugin extends Plugin {
     this.addCommand({
       id: "toggle-dictation",
       name: "Start or stop voice dictation",
+      icon: "mic",
       callback: () => {
         void this.toggleDictation();
       },
@@ -170,6 +172,7 @@ export default class YapDictationPlugin extends Plugin {
     this.addCommand({
       id: "cancel-dictation",
       name: "Cancel current dictation",
+      icon: "mic-off",
       callback: () => {
         this.cancelDictation();
       },
@@ -178,6 +181,7 @@ export default class YapDictationPlugin extends Plugin {
     this.addCommand({
       id: "transcribe-vault-audio",
       name: "Transcribe audio file in vault",
+      icon: "file-audio",
       callback: () => {
         const audioFiles = this.app.vault
           .getFiles()
@@ -195,6 +199,7 @@ export default class YapDictationPlugin extends Plugin {
     this.addCommand({
       id: "transcribe-note-recordings",
       name: "Transcribe the recordings in this note",
+      icon: "captions",
       checkCallback: (checking) => {
         const note = this.app.workspace.getActiveFile();
         if (!note || note.extension !== "md" || !this.recordingsIn(note).length) return false;
@@ -206,6 +211,7 @@ export default class YapDictationPlugin extends Plugin {
     this.addCommand({
       id: "insert-last-dictation",
       name: "Insert the last dictation again",
+      icon: "clipboard-paste",
       callback: async () => {
         if (!this.lastText) {
           new Notice("Nothing dictated yet since Obsidian started.");
@@ -218,6 +224,7 @@ export default class YapDictationPlugin extends Plugin {
     this.addCommand({
       id: "dictate-daily-note",
       name: "Dictate into today's daily note",
+      icon: "calendar-plus",
       callback: async () => {
         if (this.state !== "idle") {
           await this.toggleDictation();
@@ -331,6 +338,7 @@ export default class YapDictationPlugin extends Plugin {
     this.recording?.cancel();
     this.recording = null;
     this.arrived.length = 0;
+    this.phoneBar?.notice.hide();
     this.engine?.dispose();
   }
 
@@ -358,23 +366,44 @@ export default class YapDictationPlugin extends Plugin {
   }
 
   private updateUi(detail?: string): void {
-    if (this.ribbonEl) {
-      this.ribbonEl.toggleClass("yap-ribbon-recording", this.state === "recording");
+    const text =
+      this.state === "recording"
+        ? `Listening ${formatTimestamp(this.recording ? (Date.now() - this.recording.startedAt) / 1000 : 0)}`
+        : this.state === "preparing"
+          ? detail || "Preparing model..."
+          : this.state === "transcribing"
+            ? detail || "Transcribing..."
+            : "";
+    this.ribbonEl?.toggleClass("yap-ribbon-recording", this.state === "recording");
+    this.statusEl?.toggleClass("is-recording", this.state === "recording");
+    this.statusEl?.toggleClass("is-busy", this.state === "transcribing" || this.state === "preparing");
+    this.statusTextEl?.setText(text || "Yap");
+    if (Platform.isMobile) this.updatePhoneBar(text);
+  }
+
+  /** Phones have no status bar, so what it says stands above the note there, with a way to finish or cancel. */
+  private updatePhoneBar(text: string): void {
+    if (!text) {
+      this.phoneBar?.notice.hide();
+      this.phoneBar = null;
+      return;
     }
-    if (this.statusEl && this.statusTextEl) {
-      this.statusEl.toggleClass("is-recording", this.state === "recording");
-      this.statusEl.toggleClass("is-busy", this.state === "transcribing" || this.state === "preparing");
-      if (this.state === "recording") {
-        const secs = this.recording ? (Date.now() - this.recording.startedAt) / 1000 : 0;
-        this.statusTextEl.setText(`Listening ${formatTimestamp(secs)}`);
-      } else if (this.state === "preparing") {
-        this.statusTextEl.setText(detail || "Preparing model...");
-      } else if (this.state === "transcribing") {
-        this.statusTextEl.setText(detail || "Transcribing...");
-      } else {
-        this.statusTextEl.setText("Yap");
-      }
+    if (!this.phoneBar?.el.isConnected) {
+      const content = createFragment();
+      const el = content.createDiv({ cls: "yap-phone-bar" });
+      const textEl = el.createSpan({ cls: "yap-phone-text" });
+      const actionsEl = el.createDiv({ cls: "yap-phone-actions" });
+      const cancel = actionsEl.createEl("button", { text: "Cancel" });
+      const finish = actionsEl.createEl("button", { text: "Finish", cls: "mod-cta" });
+      cancel.addEventListener("click", () => this.cancelDictation());
+      finish.addEventListener("click", () => void this.finishDictation());
+      // A touch here leaves the keyboard and the bar where they are.
+      el.addEventListener("mousedown", (event) => event.preventDefault());
+      el.addEventListener("click", (event) => event.stopPropagation());
+      this.phoneBar = { notice: new Notice(content, 0), el, textEl, actionsEl };
     }
+    this.phoneBar.textEl.setText(text);
+    this.phoneBar.actionsEl.toggle(this.state === "recording");
   }
 
   private stopRecordTimer(): void {
@@ -387,6 +416,8 @@ export default class YapDictationPlugin extends Plugin {
   private handleProgress = (p: SpeechProgress): void => {
     if (p.stage === "wasm") {
       this.updateUi("Downloading runtime...");
+    } else if (p.stage === "model" && p.saved) {
+      this.updateUi("Opening the speech model...");
     } else if (p.stage === "model") {
       const mb = p.loadedBytes
         ? ` ${Math.min(Math.round(p.loadedBytes / 1_000_000), p.totalMb ?? Infinity)} of ${p.totalMb ?? "?"} MB`
@@ -406,7 +437,7 @@ export default class YapDictationPlugin extends Plugin {
     try {
       await this.engine.prepare(this.settings.language, await this.usableTier(), (p) => {
         this.handleProgress(p);
-        if (p.stage === "model" && p.loadedBytes && p.totalMb) {
+        if (p.stage === "model" && !p.saved && p.loadedBytes && p.totalMb) {
           onText?.(`${Math.min(100, Math.round(p.loadedBytes / 10_000 / p.totalMb))}%`);
         }
       });
@@ -545,7 +576,7 @@ export default class YapDictationPlugin extends Plugin {
       this.recording = session;
       this.updateUi();
       this.recordTimer = window.setInterval(() => this.updateUi(), 500);
-      if (this.settings.dictations < 3 && !this.holding) {
+      if (this.settings.dictations < 3 && !this.holding && !Platform.isMobile) {
         new Notice("Yap is listening. Click the microphone or run the command again to finish.");
       }
     } catch (err) {

@@ -117,3 +117,26 @@
 .setting-item.yap-settings-block > :last-child {
   margin-bottom: 0;
 }
+
+/* Phones: what the status bar says on a computer, with Finish and Cancel. */
+.notice-message:has(> .yap-phone-bar) {
+  flex: 1 1 auto;
+}
+
+.yap-phone-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.yap-phone-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.yap-phone-actions {
+  display: flex;
+  margin-left: auto;
+  gap: 8px;
+}

@@ -27,6 +27,19 @@ let loadedPipeline: AsrPipeline | null = null;
 let loadedKey = "";
 let queue = Promise.resolve();
 
+/** Whether both halves of this model are on the device already, so that opening it is not called a download. */
+async function isSaved(req: WorkerRequest): Promise<boolean> {
+  try {
+    const saved = (await (await caches.open("transformers-cache")).keys()).map((k) => k.url);
+    const kind = req.gpu ? "q4f16" : "quantized";
+    return ["encoder_model", "decoder_model_merged"].every((half) =>
+      saved.some((url) => url.includes(`${req.model}/resolve/${req.revision}/onnx/${half}_${kind}.onnx`))
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function ensureModel(req: WorkerRequest): Promise<AsrPipeline> {
   const key = `${req.model}@${req.revision}@${req.gpu ? "gpu" : "cpu"}`;
   if (loadedPipeline && loadedKey === key) return loadedPipeline;
@@ -56,7 +69,8 @@ async function ensureModel(req: WorkerRequest): Promise<AsrPipeline> {
   const files = new Map<string, number>();
   let lastProgressAt = 0;
 
-  self.postMessage({ type: "status", stage: "model", loadedBytes: 0 });
+  const saved = await isSaved(req);
+  self.postMessage({ type: "status", stage: "model", loadedBytes: 0, saved });
   const loaded = await pipeline("automatic-speech-recognition", req.model, {
     revision: req.revision,
     ...(req.gpu
@@ -70,7 +84,7 @@ async function ensureModel(req: WorkerRequest): Promise<AsrPipeline> {
       lastProgressAt = now;
       let total = 0;
       for (const v of files.values()) total += v;
-      self.postMessage({ type: "status", stage: "model", loadedBytes: total });
+      self.postMessage({ type: "status", stage: "model", loadedBytes: total, saved });
     },
   });
 

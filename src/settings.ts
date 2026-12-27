@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, requireApiVersion, Setting } from "obsidian";
+import { App, Notice, Platform, PluginSettingTab, requireApiVersion, Setting } from "obsidian";
 import type { SettingDefinitionItem } from "obsidian";
 import { getPlansUrl, hasActivePro, isFreeTrial, sendSignInCode, verifySignInCode } from "./account";
 import { addWord, normalizeTexts, normalizeWords } from "./text-processing";
@@ -143,20 +143,26 @@ export class YapSettingTab extends PluginSettingTab {
             aliases: ["Whisper"],
             build: (setting) => this.modelRow(setting),
           },
-          {
-            name: "Hold a key to talk",
-            desc: "Hold it while you speak and let go to write. A command and the microphone icon start and stop too.",
-            aliases: ["Push to talk"],
-            build: (setting) => {
-              setting.addDropdown((dropdown) => {
-                for (const key of HOLD_KEYS) dropdown.addOption(key.code, key.label);
-                dropdown.setValue(this.plugin.settings.holdKey).onChange(async (value) => {
-                  this.plugin.settings.holdKey = value;
-                  await this.plugin.saveSettings();
-                });
-              });
-            },
-          },
+          Platform.isMobile
+            ? {
+                name: "One tap to dictate",
+                desc: "Add Start or stop voice dictation in Obsidian's own Settings > Interface: under Editor toolbar it stands above the keyboard, under Navigation at the bottom of the screen.",
+                aliases: ["Microphone", "Toolbar"],
+              }
+            : {
+                name: "Hold a key to talk",
+                desc: "Hold it while you speak and let go to write. A command and the microphone icon start and stop too.",
+                aliases: ["Push to talk"],
+                build: (setting) => {
+                  setting.addDropdown((dropdown) => {
+                    for (const key of HOLD_KEYS) dropdown.addOption(key.code, key.label);
+                    dropdown.setValue(this.plugin.settings.holdKey).onChange(async (value) => {
+                      this.plugin.settings.holdKey = value;
+                      await this.plugin.saveSettings();
+                    });
+                  });
+                },
+              },
           {
             name: "Keep the recording",
             desc: "Save what you said as an audio file with your attachments and embed it above the text.",

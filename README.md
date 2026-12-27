@@ -84,6 +84,12 @@ In Obsidian: **Settings > Community plugins > Browse**, search for **Yap Voice D
 
 By hand: take `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/founden-bot/yap-obsidian/releases/latest), put them in `<your vault>/.obsidian/plugins/yap-voice-dictation/`, restart Obsidian and enable the plugin.
 
+## On a phone
+
+Put the microphone where one tap reaches it: in **Settings > Interface**, add *Start or stop voice dictation* under **Editor toolbar** (above the keyboard) or under **Navigation** (at the bottom of the screen). While Yap listens, a bar shows the time with **Finish** and **Cancel**; the first time it then shows the download of the model, 77 MB once, so do that on Wi-Fi. Without a network it works from then on.
+
+![Yap in Obsidian on an Android phone: listening, with Cancel and Finish, and the sentence in the note](preview-phone.png)
+
 ## Check what you installed
 
 From 1.1.1 on, GitHub builds each release from this code alone and signs the files. `gh attestation verify main.js --repo founden-bot/yap-obsidian` confirms that yours is one of them, and `npm ci && npm run build` gives you the same `main.js`, byte for byte. See [CONTRIBUTING.md](CONTRIBUTING.md).
