@@ -126,7 +126,7 @@ assert.equal(isSilent(talk), false);
 const { SPEECH_WORKER_SOURCE } = await import(path.join(here, ".test-worker.mjs"));
 assert.ok(SPEECH_WORKER_SOURCE.startsWith('try{Object.defineProperty(globalThis,"process"'));
 
-// 5. Account lease & offline 7-day grace tests
+// 5. Account lease & offline tests
 const makeLease = (payload) =>
   `${Buffer.from(JSON.stringify(payload)).toString("base64url")}.sig`;
 const now = Date.UTC(2026, 11, 25, 16, 0, 0);
@@ -142,7 +142,7 @@ const activeLease = readLease(
 assert.ok(activeLease);
 assert.equal(hasActivePro({ token: "a".repeat(64), email: "u@example.com", lease: activeLease, checkAgainAt: now }, now), true);
 
-// Offline grace within 7 days of issuedAt and before until
+// A sign-in from before the site signed the offline end: 7 days from issuedAt, never past until
 const offlineGraceLease = readLease(
   makeLease({
     kind: "lease",
@@ -165,6 +165,15 @@ const staleLease = readLease(
   })
 );
 assert.equal(hasActivePro({ token: "a".repeat(64), email: "u@example.com", lease: staleLease, checkAgainAt: now }, now), false);
+
+// The site signs how long Pro works without a connection: a year for a plan paid once, never past a plan's end
+const leaseFor = (payload) => ({ token: "a".repeat(64), email: "u@example.com", lease: readLease(makeLease({ kind: "lease", allowed: true, issuedAt: now, expiresAt: now + 86400_000, ...payload })), checkAgainAt: now });
+const forGood = leaseFor({ state: "pro", until: now + 86400_000, offlineUntil: now + 365 * 86400_000 });
+assert.equal(hasActivePro(forGood, now + 60 * 86400_000), true, "paid once: still Pro after 60 days offline");
+assert.equal(hasActivePro(forGood, now + 366 * 86400_000), false);
+const monthly = leaseFor({ state: "pro", until: now + 20 * 86400_000, offlineUntil: now + 20 * 86400_000 });
+assert.equal(hasActivePro(monthly, now + 19 * 86400_000), true, "a plan: Pro until its end, offline too");
+assert.equal(hasActivePro(monthly, now + 21 * 86400_000), false);
 
 const freeTrialLease = readLease(
   makeLease({
