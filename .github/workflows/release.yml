@@ -1,0 +1,36 @@
+name: Release
+
+# A pushed version tag builds the plugin from this repository alone, tests it,
+# signs what it built (GitHub artifact attestations) and publishes the release.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: The tag is the version in manifest.json
+        run: test "$GITHUB_REF_NAME" = "$(node -p "require('./manifest.json').version")"
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css "yap-obsidian-$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --notes-file "releases/$GITHUB_REF_NAME.md"

@@ -84,6 +84,10 @@ In Obsidian: **Settings > Community plugins > Browse**, search for **Yap Voice D
 
 By hand: take `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/founden-bot/yap-obsidian/releases/latest), put them in `<your vault>/.obsidian/plugins/yap-voice-dictation/`, restart Obsidian and enable the plugin.
 
+## Check what you installed
+
+From 1.1.1 on, GitHub builds each release from this code alone and signs the files. `gh attestation verify main.js --repo founden-bot/yap-obsidian` confirms that yours is one of them, and `npm ci && npm run build` gives you the same `main.js`, byte for byte. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## If something does not work
 
 - **Nothing is heard:** allow Obsidian to use the microphone in your system's privacy settings.

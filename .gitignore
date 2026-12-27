@@ -4,3 +4,4 @@ main.js
 .test-*.mjs
 .worker.tmp.js
 src/generated-worker.ts
+.transformers.tmp.js

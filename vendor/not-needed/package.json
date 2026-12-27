@@ -1,0 +1,6 @@
+{
+  "name": "not-needed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stands in for packages the speech library lists but its browser file already contains or never loads."
+}

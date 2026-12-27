@@ -1,6 +1,6 @@
 {
   "name": "yap-obsidian",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Offline speech to text for Obsidian: dictate into notes and transcribe audio files on your own device.",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,18 @@
     "test": "node test.mjs"
   },
   "devDependencies": {
-    "obsidian": "^1.16.0",
-    "typescript": "^6.0.3"
+    "@huggingface/transformers": "4.3.0",
+    "esbuild": "0.25.0",
+    "obsidian": "1.16.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@huggingface/transformers": {
+      "onnxruntime-node": "file:vendor/not-needed",
+      "onnxruntime-web": "file:vendor/not-needed",
+      "sharp": "file:vendor/not-needed",
+      "@huggingface/jinja": "file:vendor/not-needed",
+      "@huggingface/tokenizers": "file:vendor/not-needed"
+    }
   }
 }

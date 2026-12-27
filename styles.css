@@ -108,3 +108,12 @@
 .yap-notice-button {
   margin-top: 8px;
 }
+
+/* A settings row with a form or a list of its own instead of a name and a control. */
+.setting-item.yap-settings-block {
+  display: block;
+}
+
+.setting-item.yap-settings-block > :last-child {
+  margin-bottom: 0;
+}

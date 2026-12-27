@@ -101,7 +101,11 @@ export class LocalSpeechEngine {
   private loadingMb = 0;
   private progressListener: ((p: SpeechProgress) => void) | null = null;
 
-  constructor(private readonly cache: BinaryCacheAdapter) {}
+  /** `packaged`: where the worker and the runtime's loader are files, for an app that refuses them from memory (Zotero). */
+  constructor(
+    private readonly cache: BinaryCacheAdapter,
+    private readonly packaged?: { worker: string; loader: string }
+  ) {}
 
   private pickModel(language: string, tier: ModelTier) {
     const family = SPEECH_MODELS[tier] ?? SPEECH_MODELS.base;
@@ -150,7 +154,7 @@ export class LocalSpeechEngine {
         await this.cache.writeCachedWasm(file.filename, bytes).catch(() => {});
       }
       return {
-        mjs: this.blobUrl([gpu ? ORT_GPU_MJS_SOURCE : ORT_MJS_SOURCE], "text/javascript"),
+        mjs: this.packaged?.loader ?? this.blobUrl([gpu ? ORT_GPU_MJS_SOURCE : ORT_MJS_SOURCE], "text/javascript"),
         wasm: this.blobUrl([bytes], "application/wasm"),
       };
     })();
@@ -165,7 +169,7 @@ export class LocalSpeechEngine {
     if (this.worker) return this.worker;
     this.workerOnGpu = gpu;
     if (!this.workerBlobUrl) this.workerBlobUrl = this.blobUrl([SPEECH_WORKER_SOURCE], "text/javascript");
-    const worker = new Worker(this.workerBlobUrl, { type: "module" });
+    const worker = new Worker(this.packaged?.worker ?? this.workerBlobUrl, { type: "module" });
     worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
       if (data?.type === "status" && data.stage) {
         this.progressListener?.({

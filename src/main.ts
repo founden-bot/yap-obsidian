@@ -500,8 +500,8 @@ export default class YapDictationPlugin extends Plugin {
   private findTarget(): Target | null {
     const focused = activeDocument.activeElement;
     if (focused?.closest(".prompt")) return this.app.workspace.activeEditor?.editor ?? null;
-    if (focused?.instanceOf(HTMLTextAreaElement)) return focused;
-    if (focused?.instanceOf(HTMLInputElement) && /^(text|search|url|)$/.test(focused.type)) return focused;
+    if (focused?.tagName === "TEXTAREA") return focused as HTMLTextAreaElement;
+    if (focused?.tagName === "INPUT" && /^(text|search|url|)$/.test((focused as HTMLInputElement).type)) return focused as HTMLInputElement;
     return this.app.workspace.activeEditor?.editor ?? this.app.workspace.getActiveViewOfType(MarkdownView)?.editor ?? null;
   }
 

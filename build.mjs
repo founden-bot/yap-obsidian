@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -10,8 +11,23 @@ const esbuildArgs = (extra) => ["--yes", "esbuild@0.25.0", ...extra];
 
 // 1. Bundle the local Whisper Web Worker (transformers.min.js + speech-language.mjs) into a self-contained ESM string.
 const workerOut = path.join(here, ".worker.tmp.js");
-const transformersPath = path.join(root, "apps/app/public/dictation/vendor/transformers/transformers.min.js");
-const speechLangPath = path.join(root, "apps/app/public/dictation/speech-language.mjs");
+// Yap's own workspace builds from the website's copies. In the public repository the small files are in vendor/, and
+// the speech library is the official npm package with one change: where it would look for its runtime by itself.
+const site = path.join(root, "apps/app/public/dictation");
+const inWorkspace = fs.existsSync(path.join(site, "speech-language.mjs"));
+const vendored = inWorkspace ? path.join(site, "vendor") : path.join(here, "vendor");
+const transformersPath = inWorkspace ? path.join(vendored, "transformers/transformers.min.js") : path.join(here, ".transformers.tmp.js");
+if (!inWorkspace) {
+  const official = fs.readFileSync(path.join(here, "node_modules/@huggingface/transformers/dist/transformers.min.js"), "utf8");
+  const cdn = "`https://cdn.jsdelivr.net/npm/onnxruntime-web@${pt.versions.web}/dist/`";
+  if (official.split(cdn).length !== 2) throw new Error("The speech library no longer names its runtime where expected");
+  fs.writeFileSync(transformersPath, official.replace(cdn, () => 'new URL("../ort/",import.meta.url).href'));
+}
+const TRANSFORMERS_SHA256 = "f2d22b8c01c8d3c7e3c541cfc1e9222071798c87ecf9d3fe11f845c21b21a579";
+if (createHash("sha256").update(fs.readFileSync(transformersPath)).digest("hex") !== TRANSFORMERS_SHA256) {
+  throw new Error("The speech library is not the version this plugin was tested with (transformers.js 4.3.0)");
+}
+const speechLangPath = inWorkspace ? path.join(site, "speech-language.mjs") : path.join(vendored, "speech-language.mjs");
 execFileSync(
   "npx",
   esbuildArgs([
@@ -35,11 +51,12 @@ execFileSync(
 const HIDE_NODE = 'try{Object.defineProperty(globalThis,"process",{value:void 0,writable:true,configurable:true})}catch(e){}';
 const workerSource = `${HIDE_NODE}\n${fs.readFileSync(workerOut, "utf8")}`;
 fs.rmSync(workerOut, { force: true });
+if (!inWorkspace) fs.rmSync(transformersPath, { force: true });
 
 // Dead-code eliminate Emscripten's unreachable Node.js branches in the ONNX runtime loaders
 // so zero `require("fs")`, `require("path")`, or `require("os")` calls appear anywhere in main.js.
 function runtimeLoader(file) {
-  const raw = fs.readFileSync(path.join(root, "apps/app/public/dictation/vendor/ort", file), "utf8");
+  const raw = fs.readFileSync(path.join(vendored, "ort", file), "utf8");
   const nodeFlag = 'm=globalThis.process?.versions?.node&&"renderer"!=globalThis.process?.type';
   const topNodeFlag = 'var isNode=globalThis.process?.versions?.node&&globalThis.process?.type!="renderer";if(isNode)isPthread=(await import("worker_threads")).workerData==="em-pthread";';
   if (!raw.includes(nodeFlag) || !raw.includes(topNodeFlag)) {
@@ -176,7 +193,7 @@ execFileSync("zip", ["-q", "-X", zipName, "main.js", "manifest.json", "styles.cs
 
 // Mirror downloadable zip into apps/app/public/plugins/ when inside workspace.
 const publicPluginsDir = path.join(root, "apps/app/public/plugins");
-if (fs.existsSync(publicPluginsDir)) {
+if (inWorkspace && fs.existsSync(publicPluginsDir)) {
   fs.copyFileSync(zipPath, path.join(publicPluginsDir, zipName));
 }
 
