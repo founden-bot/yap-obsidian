@@ -100,6 +100,12 @@ From 1.1.1 on, GitHub builds each release from this code alone and signs the fil
 - **The most accurate model is not in the list:** it needs a graphics chip that Obsidian can use, on a computer. Phones use the other two.
 - **Anything else:** [open an issue](https://github.com/founden-bot/yap-obsidian/issues) with your Obsidian version and what the message said.
 
+
+## Yap Pro & Switching from Cloud Dictation
+
+- **Yap Pro (direct checkout, 10-day free trial):** [$49 first year ($6.90/month or $99 one-time Lifetime launch offer)](https://yapapp.cc/pricing?utm_source=obsidian&utm_medium=plugin&utm_campaign=yap-obsidian) unlocks extended Custom Words, 4-hour local audio transcription, and the native Mac, Windows, iPhone, and Android apps.
+- **Switching from Wispr Flow, Superwhisper, MacWhisper, or Dragon?** [Convert your existing word list to `custom-words.json` in your browser](https://yapapp.cc/switch?utm_source=obsidian&utm_medium=plugin&utm_campaign=yap-obsidian) (100% client-side, zero upload).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
