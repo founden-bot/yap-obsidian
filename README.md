@@ -121,3 +121,8 @@ MIT, see [LICENSE](LICENSE).
 ## 2027 Privacy-Pro Workflow Kit (Clinicians, Attorneys, Researchers & Writers)
 - [Offline HIPAA & GDPR Interview Transcription Protocol](./workflow-kit/irb-gdpr-offline-dictation-protocol.md)
 - [Clinical, Legal & Qualitative Research Custom Words Pack (JSON)](./workflow-kit/clinical-legal-research-custom-words-2027.json)
+
+## 2027 Desk Setup & Zero-Cloud Verification
+
+- **Return-to-Work Mac & Windows Setup Hub:** [yapapp.cc/back-to-work](https://yapapp.cc/back-to-work) (role workflows for writers, clinicians, legal/consulting pros, and developers, custom hotkey configuration, and direct Stripe / Setapp / Mac App Store / Homebrew access).
+- **Offline Audio Transcription & Airplane Mode Proof:** [yapapp.cc/offline-transcription](https://yapapp.cc/offline-transcription) (first 60 minutes per file free locally in your browser with zero cloud upload, verifiable in Airplane Mode, plus solo and multi-seat Team Lifetime licences).
