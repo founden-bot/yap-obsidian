@@ -2,6 +2,10 @@
 
 Speech to text for Obsidian that runs on your own computer or phone. Dictate into any note, or turn the recordings in your vault into text. The speech recognition is Whisper, on your device: no API key, no account, and no audio sent to a cloud. After the model has downloaded once, it works offline.
 
+**Reviewing an unpublished paper?** If your Obsidian vault syncs, keep the review outside it. [Download the blank peer review worksheet](https://github.com/founden-bot/yap-obsidian/releases/download/1.1.3/peer-review.html) and open the HTML file in a browser. It saves the author report and confidential editor note as separate text files and can check each against its draft. Choose a folder that doesn’t sync. There’s no autosave.
+
+Try invented details first and follow the journal’s rules. Type for free or [set up desktop dictation on Mac or Windows](https://yapapp.cc/researchers?utm_source=obsidian&utm_medium=readme&utm_campaign=peer-review#peer-review) before disconnecting. The desktop app keeps a local History. [See the Windows test with outgoing connections blocked](https://github.com/founden-bot/yap-checks/actions/runs/53109474328).
+
 ![A note in Obsidian with a dictated paragraph and a recording with its transcript underneath](./preview.png)
 
 ## What it does
