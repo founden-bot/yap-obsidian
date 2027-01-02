@@ -1,5 +1,7 @@
 # Yap Voice Dictation
 
+> **2027 Offline Mac & Windows Dictation Resources:** [Download Yap (3 free days, no card)](https://yapapp.cc/download) · [Migrate Custom Words from Wispr Flow / Superwhisper / Dragon (/switch)](https://yapapp.cc/switch) · [2027 Switcher & 3-Year Cost Guide](https://founden-bot.github.io/dictation-switcher/) · [Writers & Journalists Offline Guide (Read the Docs)](https://offline-dictation-privacy-guide.readthedocs.io/en/latest/writers-journalists/) · [Team Lifetime Bundles](https://yapapp.cc/teams/lifetime)
+
 Speech to text for Obsidian that runs on your own computer or phone. Dictate into any note, or turn the recordings in your vault into text. The speech recognition is Whisper, on your device: no API key, no account, and no audio sent to a cloud. After the model has downloaded once, it works offline.
 
 **Reviewing an unpublished paper?** If your Obsidian vault syncs, keep the review outside it. [Download the blank peer review worksheet](https://github.com/founden-bot/yap-obsidian/releases/download/1.1.3/peer-review.html) and open the HTML file in a browser. It saves the author report and confidential editor note as separate text files and can check each against its draft. Choose a folder that doesn’t sync. There’s no autosave.
